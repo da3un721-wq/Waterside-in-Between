@@ -15,6 +15,16 @@ function startAudio() {
   lapF = AC.createBiquadFilter(); lapF.type = 'bandpass'; lapF.frequency.value = 900; lapF.Q.value = .9; lapG = AC.createGain(); lapG.gain.value = 0; white.connect(lapF).connect(lapG).connect(master);
   windF = AC.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 600; windF.Q.value = .5; windG = AC.createGain(); windG.gain.value = 0; white.connect(windF).connect(windG).connect(master);
   bugO = AC.createOscillator(); bugO.frequency.value = 4400; const am = AC.createGain(); am.gain.value = 0; const lfo = AC.createOscillator(); lfo.frequency.value = 23; const lfoG = AC.createGain(); lfoG.gain.value = .5; lfo.connect(lfoG).connect(am.gain); bugG = AC.createGain(); bugG.gain.value = 0; bugO.connect(am).connect(bugG).connect(master); bugO.start(); lfo.start();
+  startGuitar();
+}
+/* 반포 버스킹 기타: 가까이 갈수록 크게 (CC0 음원, public/assets/audio/CREDITS.md) */
+const GUITAR_URL = new URL('assets/audio/busking-guitar.mp3', document.baseURI).href;
+let guitarG = null;
+function startGuitar() {
+  if (!GUITAR.s || guitarG) return;
+  guitarG = AC.createGain(); guitarG.gain.value = 0; guitarG.connect(master);
+  const src = window.__GUITAR_MP3 ? Promise.resolve(Uint8Array.from(atob(window.__GUITAR_MP3), c => c.charCodeAt(0)).buffer) : fetch(GUITAR_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  src.then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then(buf => { const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(guitarG); s.start(); }).catch(e => console.warn('guitar audio', e));
 }
 function burst(t, dur, f, q, vol, type) { const s = AC.createBufferSource(); s.buffer = AUD.noise; const bf = AC.createBiquadFilter(); bf.type = type || 'bandpass'; bf.frequency.value = f; bf.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(bf).connect(g).connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
 function chirp(t) { const o = AC.createOscillator(), g = AC.createGain(), f0 = RR(2600, 4200); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * RR(1.2, 1.6), t + .06); o.frequency.exponentialRampToValueAtTime(f0 * .9, t + .12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.025, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .14); o.connect(g).connect(master); o.start(t); o.stop(t + .16); }
@@ -33,6 +43,7 @@ function updateAudio(t, dt) {
   windG.gain.setTargetAtTime(mute * (inTun ? .004 : .015 + gust * .03 + S.speed * .004), now, .6); windF.frequency.setTargetAtTime(420 + gust * 500, now, .8);
   const night = TS.lamp;
   bugG.gain.setTargetAtTime(mute * (inTun ? 0 : night * .006), now, 1.5);
+  if (guitarG) { const d = Math.hypot(S.s - GUITAR.s, S.u - GUITAR.u), k = clamp(1 - d / 70, 0, 1); guitarG.gain.setTargetAtTime(mute * (inTun ? 0 : .55 * k * k), now, .4); }   // 기타: 70m 안에서 들림
   if (mute && nearW > .2 && t > AUD.nextSplash) { burst(now, RR(.08, .22), RR(900, 2200), 1.4, .05 * nearW, 'bandpass'); AUD.nextSplash = t + RR(.4, 2.2) / nearW; }
   if (mute && !inTun && night < .5 && t > AUD.nextBird) { const n = Math.floor(RR(1, 4)); for (let i = 0; i < n; i++) chirp(now + i * RR(.12, .2)); AUD.nextBird = t + RR(3, 9); }
   if (mute && !S.sit && !S.air && S.mode === 'walk' && S.speed > .5) { AUD.step += dt * S.speed * 1.7; if (AUD.step > 1) { AUD.step = 0; burst(now, .07, inTun ? 500 : 380, .7, .05, 'lowpass'); } }

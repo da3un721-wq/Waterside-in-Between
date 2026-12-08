@@ -49,7 +49,8 @@ function buildNPCs() {
   for (let i = 0; i < nW; i++) { const dir = R() < .5 ? 1 : -1; plan.push({ type: 'walk', s: RR(A, B), u: dir > 0 ? RR(-.1, .9) : RR(-2.1, -1.1), dir, base: RR(1.1, 1.6) }); }
   for (let i = 0; i < nJ; i++) { const dir = R() < .5 ? 1 : -1; plan.push({ type: 'jog', s: RR(A, B), u: dir > 0 ? RR(0, .8) : RR(-2, -1.2), dir, base: RR(6.8, 7.6) }); }
   for (let i = 0; i < nC; i++) { const dir = i % 2 ? 1 : -1; plan.push({ type: 'cycle', s: RR(A, B), u: dir > 0 ? 5.3 : 2.9, dir, base: RR(6.5, 8.5) }); }
-  // 앉거나 누워 있는 NPC, 물놀이장 아이들, 반포 기타 치는 사람은 뺐어요 (움직이는 사람만)
+  // 앉거나 누워 있는 NPC, 물놀이장 아이들은 뺐어요 (움직이는 사람 + 반포 버스킹만)
+  if (GUITAR.s) plan.push({ type: 'guitar', s: GUITAR.s, u: GUITAR.u, y: GUITAR.y });
   plan.forEach(p => {
     const sp = randSpec(); if (p.spec === 'uniform') Object.assign(sp, { species: 'human', skin: pick(PAL.skin), top: '#f4f4f1', bottom: '#2a3350', pants: R() < .5 ? 'long' : 'short', shoe: '#2f3338', sock: '#f3eee4', hp: null });   // 교복
     if (p.spec === 'kid') Object.assign(sp, { species: 'human', skin: pick(PAL.skin), pants: 'short' });
