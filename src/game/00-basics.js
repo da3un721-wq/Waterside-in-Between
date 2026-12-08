@@ -8,7 +8,8 @@ const DEMO = false, demoAuto = () => false;   // 전시용(자동 코스)은 뺐
 const MOBILE = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 560;
 const Q = MOBILE ? { dpr: Math.min(devicePixelRatio || 1, 1.7), shadow: 1024, grass: .25, npc: 8, bloom: .3 }
                  : { dpr: Math.min(devicePixelRatio || 1, 2), shadow: 4096, grass: .8, npc: 18, bloom: .6 };
-const L = 3850, WATER_Y = -0.6, H_LEV = 10, RUN = 12, ROADW = 26, NORTH = -705;
+const HO = 180;   // 한강대교 쪽 늘리기: 여의도 공원 동쪽부터 전부 이만큼 뒤로 (마포대교 ↔ 한강대교 사이 약 1.5배)
+const L = 3850 + HO, WATER_Y = -0.6, H_LEV = 10, RUN = 12, ROADW = 26, NORTH = -705;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -38,9 +39,9 @@ function M(s, u, y, rotY, sx, sy, sz, rx, rz) {
 
 /* ---------- where things are ---------- */
 /* 맵 1.5배: 공원 모양은 그대로 두고 공원 사이 길만 늘림. 여의도 구간은 YO, 반포 구간은 BO 만큼 뒤로 */
-const YO = 603, BO = 1253;
-const BRIDGE_S = { haengju: -560, banghwa: 60, magok: 596, yanghwa: 1147, mapo: YO + 1200, hangang: 2162, rail: 2910, banpo: BO + 2270, jamsil: 3853, jamsilRail: 3933, olympic: 4083, gwangjin: 4353, gangdong: 4753 };
-const NADEUL = [1014, 2408], START_N = -66, END_N = BO + 2440;   // 나들목: 가운데 둘은 쉼터 + 전망데크 세트. START_N = 강서 토끼굴 (스폰), END_N = 반포 옆 (들어가면 스폰으로 돌아감)
+const YO = 603, BO = 1253 + HO;
+const BRIDGE_S = { haengju: -560, banghwa: 60, magok: 596, yanghwa: 1147, mapo: YO + 1200, hangang: 2162 + HO, rail: 2910 + HO, banpo: BO + 2270, jamsil: 3853 + HO, jamsilRail: 3933 + HO, olympic: 4083 + HO, gwangjin: 4353 + HO, gangdong: 4753 + HO };
+const NADEUL = [1014, 2408 + HO], START_N = -66, END_N = BO + 2440;   // 나들목: 가운데 둘은 쉼터 + 전망데크 세트. START_N = 강서 토끼굴 (스폰), END_N = 반포 옆 (들어가면 스폰으로 돌아감)
 const ALL_TUN = [START_N, ...NADEUL, END_N];
 const S0 = -110, S1 = END_N + 2;                       // walkable along s
 const bump = (s, a, b, r) => smooth(a - r, a, s) * (1 - smooth(b, b + r, s));

@@ -38,3 +38,10 @@ body.demo #shop .tip{position:relative;counter-increment:k}body.demo #shop .tip:
 #rot .ph{width:46px;height:78px;border:3px solid #f4efe6;border-radius:10px;animation:rt 2.2s ease-in-out infinite}
 @keyframes rt{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 
+
+/* 따릉이 벨 (모바일, 자전거 탈 때만) */
+#bellBtn{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:6;width:58px;height:58px;border-radius:50%;border:0;padding:0;background:rgba(16,22,32,.42);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#bellBtn.on{display:flex}
+#bellBtn:active{background:rgba(16,22,32,.62)}
+#bellBtn.ring svg{animation:ring .45s ease}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(15deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}

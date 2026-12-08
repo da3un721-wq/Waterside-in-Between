@@ -44,7 +44,7 @@ canvas.addEventListener('pointerdown', e => { if (DEMO) return;
   startAudio(); goLandscape(); try { canvas.focus({ preventScroll: true }); } catch (_) {} try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   // 걷기: 톡 = 그곳으로 걸어가기, 두 번 톡 = 뛰어가기, 쓸기 = 둘러보기, 꾹 = 먹기
   // 자전거: 화면을 누르고 있으면 앞으로, 누른 채 손가락을 좌우로 옮기면 핸들 (두 번째 손가락으로 쓸면 둘러보기)
-  const bike = !demoAuto() && e.pointerType !== 'mouse' && S.mode === 'bike' && ![...ptrs.values()].some(p => p.stick);   // 컴퓨터(마우스)는 조이스틱 없음: 끌기 = 시야
+  const bike = !demoAuto() && e.pointerType !== 'mouse' && S.mode !== 'walk' && ![...ptrs.values()].some(p => p.stick);   // 컴퓨터(마우스)는 조이스틱 없음: 끌기 = 시야
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, stick: bike, bike, cand: false, t0: performance.now(), moved: 0, mouse: e.pointerType === 'mouse' });
   if (bike) { stick.on = true; stick.rx = 0; stick.ry = 0; S.target = null; stickEl.style.transform = knobEl.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; stickEl.classList.add('on'); knobEl.classList.add('on'); }   // 자전거: 누른 자리에 작은 조이스틱
   pinch = 0; e.preventDefault();
@@ -133,6 +133,9 @@ function sitZone() { if (S.sit || S.air || S.mode !== 'walk') return null; for (
 function nearestBubble() {
   if (S.sit) return null;   // 앉아 있을 땐 다른 땅을 톡 하면 일어나서 그리로
   if (S.mode === 'bike') return null;
+  if (S.mode === 'skate') { const k = nearSkate(); return k ? { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: [{ label: '스케이트 반납', fn: () => setMode('walk') }] } : null; }   // 아무 대여소에서나 반납
+  { const k = nearSkate(), st = STATIONS.find(x => Math.hypot(S.s - x.s, S.u - x.u) < 5.5);
+    if (k && (!st || Math.hypot(S.s - k.s, S.u - k.u) < Math.hypot(S.s - st.s, S.u - st.u))) return { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: [{ label: '스케이트 빌리기', fn: () => { dropItem(); setMode('skate'); } }] }; }
   if (PARK.on && Math.hypot(S.s - PARK.s, S.u - PARK.u) < 4.5) return { at: P(PARK.s, PARK.u, walkY(PARK.s, PARK.u) + 1.5), opts: [{ label: '타기', fn: () => getOn(true) }] };
   for (const st of STATIONS) if (Math.hypot(S.s - st.s, S.u - st.u) < 5.5) return { at: P(st.s, st.u, walkY(st.s, st.u) + 1.9), opts: [{ label: '따릉이 타기', fn: () => getOn(false) }] };
   const n = seatsNear(4.6)[0]; if (n && !S.air) return { at: P(n[1].s, n[1].u, n[1].y + .95), opts: [{ label: n[1].lie ? '눕기' : '앉기', fn: () => sitOn(n[1]) }] };
@@ -145,6 +148,11 @@ function bottomOpts() {
   const z = sitZone(); if (z) o.push({ label: '앉기', fn: () => sitOn(z) });
   return o;
 }
+const nearSkate = () => SKATE_SPOTS.find(k => Math.hypot(S.s - k.s, S.u - k.u) < 4.5);
+/* 따릉이 벨 (모바일): 자전거 탈 때만 왼쪽 아래에. 캔버스 밖 버튼이라 조이스틱 손가락과 따로 눌려요 */
+const bellBtn = document.getElementById('bellBtn');
+bellBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); startAudio(); bell(); bellBtn.classList.remove('ring'); void bellBtn.offsetWidth; bellBtn.classList.add('ring'); });
+bellBtn.addEventListener('contextmenu', e => e.preventDefault());
 function doAction() { const o = (BUB && BUB.opts[0]) || BOT[0]; if (o) { o.fn(); startAudio(); } }
 const chips = opts => opts.map((o, i) => `<b data-i="${i}">${o.label}</b>`).join('<span></span>');
 const _bv = V3();
@@ -156,6 +164,7 @@ function updateAction(dt) {
   if (ok !== botKey) { botKey = ok; actBtn.innerHTML = chips(BOT); }
   if (BUB) { _bv.copy(BUB.at).project(camera); const vis = _bv.z < 1 && Math.abs(_bv.x) < 1.1 && Math.abs(_bv.y) < 1.1; bubEl.style.left = ((_bv.x * .5 + .5) * innerWidth).toFixed(1) + 'px'; bubEl.style.top = ((-_bv.y * .5 + .5) * innerHeight).toFixed(1) + 'px'; bubEl.classList.toggle('on', vis); } else bubEl.classList.remove('on');
   actBtn.classList.toggle('on', BOT.length > 0);
+  bellBtn.classList.toggle('on', MOBILE && S.mode === 'bike');
   const nearShop = S.mode === 'walk' && !S.sit && SHOPS.some(sh => Math.hypot(S.s - sh.s, S.u - sh.u) < 11); shopEl.classList.toggle('on', nearShop);
 }
 for (const [el, src] of [[bubEl, () => BUB && BUB.opts], [actBtn, () => BOT]]) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); startAudio(); const b = e.target.closest('b'), list = src(); if (!list || !list.length) return; const o = list[b ? +b.dataset.i : 0]; if (o) o.fn(); });

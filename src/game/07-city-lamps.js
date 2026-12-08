@@ -47,7 +47,7 @@ function building(s, u, ws, du, h, kind, col) {
 }
 function buildCity() {
   const APAL = ['#b8bbbe', '#a9adb1', '#c3c5c7', '#9fa3a8', '#b4b1ac', '#bdbfc1', '#a5a8a6'].map(lin), GPAL = ['#9ea8b1', '#aab2ba', '#8f99a3', '#b2b8bd', '#a1a6ab'].map(lin);   // 회색 계열 (밝은 회색 ~ 쥐색, 유리 건물은 푸른 회색)   // 모두 아이보리   // 모두 연한 노랑 계열   // 유리 건물도 아이보리로 통일
-  const hr = (south, s) => south ? (s < 330 ? [30, 70] : s < 1603 ? [40, 75] : s < 2063 ? [70, 170] : s < 3050 ? [35, 70] : [55, 110]) : (s < 900 ? [20, 45] : s < 1700 ? [35, 70] : s < 2850 ? [45, 90] : [40, 80]);
+  const hr = (south, s) => south ? (s < 330 ? [30, 70] : s < 1603 ? [40, 75] : s < 2063 ? [70, 170] : s < 3050 + HO ? [35, 70] : [55, 110]) : (s < 900 ? [20, 45] : s < 1700 ? [35, 70] : s < 2850 + HO ? [45, 90] : [40, 80]);
   const nearBr = s => Object.values(BRIDGE_S).some(b => Math.abs(s - b) < 32);
   const row = (south, s, r) => { const [a, b] = hr(south, s); let h = RR(a, b) * (r ? 1 : .8); const g = h > 62 && R() < .65; const ws = g ? RR(24, 36) : RR(42, 60), du = g ? RR(22, 30) : RR(13, 16);
     const u = south ? leveeU(s) + RUN + ROADW + 26 + r * 80 + RR(-8, 8) : NORTH - 120 - r * 80 + RR(-8, 8);
@@ -61,18 +61,18 @@ function buildCity() {
   LM(1670, leveeU(1670) + RUN + 290, 34, 333, 30, '#9fb6c6'); LM(1688, leveeU(1688) + RUN + 290, 34, 300, 30, '#a8bdca');
   LM(1836, leveeU(1836) + RUN + 180, 34, 284, 30, '#9cb3c3'); LM(1853, leveeU(1853) + RUN + 180, 30, 220, 28, '#aec1cd');
   add('glass', 2020, prism(24, 32, 249, 6, 0, 16, 16), M(2020, leveeU(2020) + RUN + 90, H_LEV), lin('#f3ede1'), { jit: .02, ao: .05, uv: true });   // 63빌딩 (금빛 유리)
-  LM(2193, leveeU(2193) + RUN + 110, 130, 20, 85, '#8aa3b5');
+  LM(2193 + HO, leveeU(2193 + HO) + RUN + 110, 130, 20, 85, '#8aa3b5');
   for (const [s, h] of [[2003, 190], [2023, 170], [2043, 200]]) LM(s, NORTH - 400, 30, h, 30, '#aab6c0');
   // 롯데월드타워 · 남산 · 산들
-  { const m = M(2563, 900, H_LEV, Math.PI / 4); add('flat', 2563, new THREE.CylinderGeometry(14, 34, 555, 4).translate(0, 277, 0), m, lin('#c9d3dc'), { jit: .02, ao: 0 }); }
+  { const m = M(2563 + HO, 900, H_LEV, Math.PI / 4); add('flat', 2563 + HO, new THREE.CylinderGeometry(14, 34, 555, 4).translate(0, 277, 0), m, lin('#c9d3dc'), { jit: .02, ao: 0 }); }
   const hill = (s, u, r, h, c) => add('flat', s, new THREE.SphereGeometry(1, 24, 10, 0, 6.3, 0, 1.57), M(s, u, H_LEV - 2, R() * 6, r, h, r * .75), lin(c), { jit: .03, ao: 0 });
   // 남산 + N서울타워: 건물들과 어울리는 크기, 탑만 안개를 덜 타서 멀리서도 또렷하게
-  { const ns = 2560, nu = -1500, top = H_LEV - 2 + 118; hill(ns, nu, 380, 118, '#7a9a7c');
+  { const ns = 2560 + HO, nu = -1500, top = H_LEV - 2 + 118; hill(ns, nu, 380, 118, '#7a9a7c');
     const tmat = new THREE.MeshStandardMaterial({ color: lin('#e6e8ea'), roughness: .6, flatShading: true, fog: false }), lmat = new THREE.MeshStandardMaterial({ color: lin('#cfe6ff'), emissive: lin('#cfe6ff'), emissiveIntensity: .2, fog: false }); NAMSAN.lmat = lmat;
     const put = (g, mt) => { const m = new THREE.Mesh(g, mt); m.applyMatrix4(M(ns, nu, top - 3)); scene.add(m); };
     put(cyl(5, 4, 8, 10), tmat); put(cyl(2.6, 1.9, 62, 10).translate(0, 8, 0), tmat); put(cyl(7, 7.8, 3.2, 16).translate(0, 54, 0), tmat); put(cyl(7.8, 7, 5, 16).translate(0, 57.2, 0), tmat);
     put(cyl(7.9, 7.9, .9, 16).translate(0, 59, 0), lmat); put(cyl(5.6, 4, 3, 16).translate(0, 62.2, 0), tmat); put(cyl(.9, .3, 34, 6).translate(0, 65, 0), tmat); }
-  hill(-500, NORTH - 500, 300, 125, '#86a080'); hill(2133, NORTH - 350, 260, 81, '#86a080');
+  hill(-500, NORTH - 500, 300, 125, '#86a080'); hill(2133 + HO, NORTH - 350, 260, 81, '#86a080');
   for (let s = -2500; s < L + 3500; s += 1300) hill(s + RR(-300, 300), -5800 + RR(-500, 500), RR(1800, 2600), RR(600, 836), '#9aa8b6');
   for (let s = -2000; s < L + 3000; s += 1500) hill(s, 5600 + RR(-400, 400), RR(1500, 2100), RR(420, 632), '#a6b2bd');
 }

@@ -1,7 +1,7 @@
 /* =========================================================
    10. 끝 나들목 · 스폰 광장 (도시 쪽, 둑 아래로 판 작은 광장 · 따릉이)
    ========================================================= */
-const STATIONS = [];
+const STATIONS = [], SKATE_SPOTS = [];   // 따릉이 대여소 · 그 옆 인라인 스케이트 대여 부스
 /* 따릉이 대여소: 거치대 레일 + 자전거 n대 + 초록 키오스크 + 표지. face: 표지가 보는 쪽 (+1 도시 쪽, -1 강 쪽) */
 function addStation(s0, su, yc, n, face) {
   const len = n * 1.05 + .4, back = su - .55 * face;
@@ -9,7 +9,16 @@ function addStation(s0, su, yc, n, face) {
   for (let i = 0; i < n; i++) { const ss = s0 + .4 + i * 1.05, m = M(ss, su, yc, Math.PI / 2); addVC('flat', ss, bikeGeo(lin('#f3f4f1')).applyMatrix4(m)); for (const z of [-.52, .52]) addVC('flat', ss, wheelGeo().applyMatrix4(new THREE.Matrix4().makeTranslation(0, .33, z)).applyMatrix4(m)); add('flat', ss, box(.08, .75, .08), M(ss, back + .35 * face, yc), lin('#2f8f5b'), { jit: 0 }); }
   add('flat', s0, ribbonGeo(s0, s0 + len, 1, K(Math.min(back, back + .2 * face)), K(Math.max(back, back + .2 * face)), K(yc), K(yc + .12)), null, lin('#2f8f5b'), { jit: 0 });
   const ks = s0 + len + .8; add('flat', ks, box(.55, 1.55, .8), M(ks, su - .2 * face, yc, 0), lin('#2f8f5b'), { jit: .02 }); add('flat', ks, box(.04, .32, .44).translate(-.29 * face, 1.05, 0), M(ks, su - .2 * face, yc, 0), lin('#1c2b24'), { jit: 0 }); addCircle(ks, su - .2 * face, .5);
-  SOLIDS.push({ s0, s1: s0 + len, u0: Math.min(su - 1, back - .1), u1: Math.max(su + .4, back + .1) }); CLEAR.push({ s0: s0 - 1, s1: ks + 1.5, u0: su - 2, u1: su + 2 });
+  SOLIDS.push({ s0, s1: s0 + len, u0: Math.min(su - 1, back - .1), u1: Math.max(su + .4, back + .1) }); CLEAR.push({ s0: s0 - 1, s1: ks + 4.2, u0: su - 2, u1: su + 2 });
+  // 인라인 스케이트 대여 부스: 따릉이 키오스크 옆 작은 부스 + 길 쪽 카운터에 스케이트
+  const kb = ks + 2.7, ub = su - .2 * face, mb = M(kb, ub, yc, 0);
+  add('flat', kb, box(1.0, 2.1, 1.3), mb, lin('#f2f0ea'), { jit: .02 });
+  add('flat', kb, box(1.06, .34, 1.36).translate(0, 2.1, 0), mb, lin('#e9634e'), { jit: 0 });
+  add('flat', kb, box(.34, .92, 1.2).translate(.66, 0, 0), mb, lin('#e9634e'), { jit: .02 });
+  add('flat', kb, box(.4, .05, 1.26).translate(.68, .92, 0), mb, lin('#f2f0ea'), { jit: 0 });
+  for (const z of [-.36, 0, .36]) addVC('flat', kb, SKATE.clone().applyMatrix4(mb.clone().multiply(new THREE.Matrix4().makeTranslation(.66, 1.03, z)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))));
+  SOLIDS.push({ s0: kb - .7, s1: kb + .7, u0: ub - .9, u1: ub + .55 });
+  SKATE_SPOTS.push({ s: kb, u: su + 1.4 * face });
 }
 /* 다리 밑 밤 조명: 길이 지나가는 다리마다 상판 아래 천장등 + 땅의 불빛, 방화대교 밑 공터에는 가로등 */
 function buildUnderLights() {
@@ -22,7 +31,7 @@ function buildUnderLights() {
 }
 function buildStations() {   // 길 곳곳의 대여소 (길 안쪽 화단 자리)
   { const s0 = 8, su = westU(s0 + 4) + 7; addStation(s0, su, 0, 6, -1); }
-  for (const s0 of [296, 1036, 2431, BO + 2380]) addStation(s0, BIKE[1] + 2.3, YB(s0), 5, -1);
+  for (const s0 of [296, 1036, 2431 + HO, BO + 2380]) addStation(s0, BIKE[1] + 2.3, YB(s0), 5, -1);
 }
 function buildSpawn() {
   const T = START_N, u0 = SPAWN.u0, w = TUN.w, yc = TUN.cityY, h = TUN.h, uw = u0 - 1.02;

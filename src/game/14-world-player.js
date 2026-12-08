@@ -49,15 +49,7 @@ function buildNPCs() {
   for (let i = 0; i < nW; i++) { const dir = R() < .5 ? 1 : -1; plan.push({ type: 'walk', s: RR(A, B), u: dir > 0 ? RR(-.1, .9) : RR(-2.1, -1.1), dir, base: RR(1.1, 1.6) }); }
   for (let i = 0; i < nJ; i++) { const dir = R() < .5 ? 1 : -1; plan.push({ type: 'jog', s: RR(A, B), u: dir > 0 ? RR(0, .8) : RR(-2, -1.2), dir, base: RR(6.8, 7.6) }); }
   for (let i = 0; i < nC; i++) { const dir = i % 2 ? 1 : -1; plan.push({ type: 'cycle', s: RR(A, B), u: dir > 0 ? 5.3 : 2.9, dir, base: RR(6.5, 8.5) }); }
-  for (const st of REST) plan.push({ type: 'sit', seat: st });
-  for (const ts of [...NADEUL, END_N]) { const cand = STEP_SEATS.filter(x => !x.busy && Math.abs(x.s - ts) < 18 && Math.abs(x.u - leveeU(ts) - 2.5) < 3); for (let i = 0; i < 3 && cand.length; i++) { const st = cand.splice(Math.floor(R() * cand.length), 1)[0]; st.busy = true; plan.push({ type: 'sit', seat: st }); } }
-  { const fs = FAN_SEATS.slice(); for (let i = 0; i < (MOBILE ? 8 : 18) && fs.length; i++) { const st = fs.splice(Math.floor(R() * fs.length), 1)[0]; st.busy = true; plan.push({ type: 'sit', seat: st }); } }   // 달빛광장엔 사람이 많게
-  { const ss = STEP_SEATS.filter(x => !x.busy); for (let i = 0; i < (MOBILE ? 6 : 14) && ss.length; i++) { const st = ss.splice(Math.floor(R() * ss.length), 1)[0]; st.busy = true; plan.push({ type: 'sit', seat: st }); } }
-  for (const st of STUDENTS) plan.push({ type: 'sit', seat: st, spec: 'uniform' });
-  for (const k of KIDS) plan.push({ type: 'idle', s: k.s, u: k.u, y: k.y, spec: 'kid' });
-  if (GUITAR.s) plan.push({ type: 'guitar', s: GUITAR.s, u: GUITAR.u, y: GUITAR.y });
-  const free = SEATS.filter(x => !x.lie && !x.busy && Math.abs(x.s - START_N) > 40), nS = Math.min(free.length, MOBILE ? 6 : 14);
-  for (let i = 0; i < nS; i++) { const k = Math.floor(R() * free.length), st = free.splice(k, 1)[0]; st.busy = true; plan.push({ type: 'sit', seat: st }); }
+  // 앉거나 누워 있는 NPC, 물놀이장 아이들, 반포 기타 치는 사람은 뺐어요 (움직이는 사람만)
   plan.forEach(p => {
     const sp = randSpec(); if (p.spec === 'uniform') Object.assign(sp, { species: 'human', skin: pick(PAL.skin), top: '#f4f4f1', bottom: '#2a3350', pants: R() < .5 ? 'long' : 'short', shoe: '#2f3338', sock: '#f3eee4', hp: null });   // 교복
     if (p.spec === 'kid') Object.assign(sp, { species: 'human', skin: pick(PAL.skin), pants: 'short' });
@@ -145,7 +137,7 @@ function updatePlayer(dt) {
     else { const st = S.sit; P(st.s, st.u, st.lie ? st.y : st.y - st.h, me.root.position); me.root.rotation.y = st.yaw; playerU.value.copy(me.root.position); S.y = st.y; return; }
   }
   // 터치 조이스틱 (한 손): 위로 밀면 앞으로, 좌우로 밀면 몸과 시선이 같이 돌아감 (걸으면서 둘러보기, 제자리에서 좌우만 밀면 둘러보기). 아래로 당기면 뒤돌아 걷기
-  if ((stick.on || Math.hypot(stick.x, stick.y) > .02) && !S.sit && (stick.y < .3 || S.mode === 'bike')) {
+  if ((stick.on || Math.hypot(stick.x, stick.y) > .02) && !S.sit && (stick.y < .3 || S.mode !== 'walk')) {
     const fwd = clamp(-stick.y, 0, 1), turn = clamp(stick.x, -1, 1), lim = S.mode === 'bike' ? 1.15 : 2.2;
     S.heading = wrapA(S.heading - turn * Math.pow(Math.abs(turn), .5) * lim * dt * (S.air ? .5 : 1));   // 살짝 밀면 살짝, 끝까지 밀면 확실히
     const back = S.mode === 'bike' ? clamp((stick.y - .25) / .75, 0, 1) : 0, runT = S.mode === 'walk' && Math.hypot(stick.x, stick.y) > .96 && fwd > .75, dz0 = S.mode === 'bike' ? .12 : .12, target = back > .3 ? -3 * back : fwd < dz0 ? 0 : (runT ? cfg.run : cfg.max) * Math.min(1, (fwd - dz0) / .7);
@@ -187,7 +179,7 @@ function updatePlayer(dt) {
 /* teleport back to the first spawn (fade to black and back) */
 const fadeEl = document.getElementById('fade'), TP = { on: false, t: 0, moved: false };
 function startTP() { TP.on = true; TP.t0 = performance.now(); TP.moved = false; fadeEl.classList.add('on'); }
-function spawnPlace() { S.s = START_N + .3; S.u = SPAWN.u0 + 9; S.y = TUN.cityY; S.speed = 0; S.sit = null; S.air = false; if (S.mode === 'bike') setMode('walk'); S.heading = headingToward(S.s, S.u, S.s, S.u - 5); camYaw = S.heading; camPitch = .26; S.snap = true; }
+function spawnPlace() { S.s = START_N + .3; S.u = SPAWN.u0 + 9; S.y = TUN.cityY; S.speed = 0; S.sit = null; S.air = false; if (S.mode !== 'walk') setMode('walk'); S.heading = headingToward(S.s, S.u, S.s, S.u - 5); camYaw = S.heading; camPitch = .26; S.snap = true; }
 function updateTP(dt) { if (!TP.on) return; TP.t = (performance.now() - TP.t0) / 1000; if (TP.t > .9 && !TP.moved) { spawnPlace(); TP.moved = true; } if (TP.t > 1.3) fadeEl.classList.remove('on'); if (TP.t > 2.4) TP.on = false; }
 function jump() { if (S.sit) { standUp(); return; } if (S.air) return; S.air = true; S.vy = S.mode === 'bike' ? 4.2 : 6.0; }
 function setMode(m) { if (S.mode === m) return; S.mode = m; S.speed = Math.min(S.speed, MODES[m].max); if (m === 'bike') bell(); }
