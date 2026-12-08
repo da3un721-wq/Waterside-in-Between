@@ -3,21 +3,45 @@
    ========================================================= */
 const STATIONS = [], SKATE_SPOTS = [];   // 따릉이 대여소 · 그 옆 인라인 스케이트 대여 부스
 /* 따릉이 대여소: 거치대 레일 + 자전거 n대 + 초록 키오스크 + 표지. face: 표지가 보는 쪽 (+1 도시 쪽, -1 강 쪽) */
+/* 인라인 스케이트 한 짝 (발끝이 +x): 부츠 · 발목 커프 · 버클 · 프레임 · 바퀴 4개 */
+function inlineGeo(col) {
+  const dk = lin('#2f3338'), wh = lin('#f2f2f2');
+  const p = [vcol(box(.27, .07, .1).translate(.01, .1, 0), col), vcol(box(.17, .12, .1).translate(-.04, .19, 0), col), vcol(box(.11, .14, .105).translate(-.075, .3, 0), col),
+    vcol(box(.012, .022, .11).translate(-.05, .33, 0), wh), vcol(box(.012, .022, .11).translate(.02, .2, 0), wh), vcol(box(.26, .035, .02).translate(0, .068, 0), dk)];
+  for (const x of [-.1, -.035, .035, .1]) p.push(vcol(new THREE.CylinderGeometry(.035, .035, .024, 10).rotateX(Math.PI / 2).translate(x, .035, 0), wh));
+  return THREE.BufferGeometryUtils.mergeBufferGeometries(p);
+}
+let _skSign = null;
+function SKATE_SIGN() {   // 간판 글자
+  if (_skSign) return _skSign;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 196; const g = c.getContext('2d');
+  g.fillStyle = '#e9634e'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 104px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif'; g.fillText('인라인 대여', c.width / 2, c.height / 2 + 4);
+  const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4;
+  return _skSign = new THREE.MeshBasicMaterial({ map: tx });
+}
 function addStation(s0, su, yc, n, face) {
   const len = n * 1.05 + .4, back = su - .55 * face;
   STATIONS.push({ s: s0 + len / 2, u: su + 1.4 * face });
   for (let i = 0; i < n; i++) { const ss = s0 + .4 + i * 1.05, m = M(ss, su, yc, Math.PI / 2); addVC('flat', ss, bikeGeo(lin('#f3f4f1')).applyMatrix4(m)); for (const z of [-.52, .52]) addVC('flat', ss, wheelGeo().applyMatrix4(new THREE.Matrix4().makeTranslation(0, .33, z)).applyMatrix4(m)); add('flat', ss, box(.08, .75, .08), M(ss, back + .35 * face, yc), lin('#2f8f5b'), { jit: 0 }); }
   add('flat', s0, ribbonGeo(s0, s0 + len, 1, K(Math.min(back, back + .2 * face)), K(Math.max(back, back + .2 * face)), K(yc), K(yc + .12)), null, lin('#2f8f5b'), { jit: 0 });
   const ks = s0 + len + .8; add('flat', ks, box(.55, 1.55, .8), M(ks, su - .2 * face, yc, 0), lin('#2f8f5b'), { jit: .02 }); add('flat', ks, box(.04, .32, .44).translate(-.29 * face, 1.05, 0), M(ks, su - .2 * face, yc, 0), lin('#1c2b24'), { jit: 0 }); addCircle(ks, su - .2 * face, .5);
-  SOLIDS.push({ s0, s1: s0 + len, u0: Math.min(su - 1, back - .1), u1: Math.max(su + .4, back + .1) }); CLEAR.push({ s0: s0 - 1, s1: ks + 4.2, u0: su - 2, u1: su + 2 });
-  // 인라인 스케이트 대여 부스: 따릉이 키오스크 옆 작은 부스 + 길 쪽 카운터에 스케이트
-  const kb = ks + 2.7, ub = su - .2 * face, mb = M(kb, ub, yc, 0);
-  add('flat', kb, box(1.0, 2.1, 1.3), mb, lin('#f2f0ea'), { jit: .02 });
-  add('flat', kb, box(1.06, .34, 1.36).translate(0, 2.1, 0), mb, lin('#e9634e'), { jit: 0 });
-  add('flat', kb, box(.34, .92, 1.2).translate(.66, 0, 0), mb, lin('#e9634e'), { jit: .02 });
-  add('flat', kb, box(.4, .05, 1.26).translate(.68, .92, 0), mb, lin('#f2f0ea'), { jit: 0 });
-  for (const z of [-.36, 0, .36]) addVC('flat', kb, SKATE.clone().applyMatrix4(mb.clone().multiply(new THREE.Matrix4().makeTranslation(.66, 1.03, z)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))));
-  SOLIDS.push({ s0: kb - .7, s1: kb + .7, u0: ub - .9, u1: ub + .55 });
+  SOLIDS.push({ s0, s1: s0 + len, u0: Math.min(su - 1, back - .1), u1: Math.max(su + .4, back + .1) }); CLEAR.push({ s0: s0 - 1, s1: ks + 5, u0: su - 2.2, u1: su + 2 });
+  // 인라인 스케이트 대여 부스: 따릉이 키오스크 옆. 줄무늬 차양 · 간판 · 창구, 앞에 2단 진열대에 인라인 진열
+  const kb = ks + 3.4, ub = su - .2 * face, mb = M(kb, ub, yc, 0), at = (g, x, y, z) => g.translate(x, y, z).applyMatrix4(mb);
+  const W = lin('#f2f0ea'), CO = lin('#e9634e');
+  addVC('flat', kb, vcol(at(box(1.3, 2.4, 2.2), 0, 0, 0), W));
+  addVC('flat', kb, vcol(at(box(.03, .8, 1.4), .66, 1.0, 0), lin('#2c3238')));          // 창구 (어두운 유리)
+  addVC('flat', kb, vcol(at(box(.3, .05, 1.6), .8, .95, 0), W));                     // 창구 선반
+  for (let i = 0; i < 6; i++) addVC('flat', kb, vcol(at(box(.95, .07, .4), 1.05, 2.18, -1.0 + i * .4), i % 2 ? W : CO));   // 줄무늬 차양
+  addVC('flat', kb, vcol(at(box(.08, .46, 2.3), .6, 2.66, 0), CO));                    // 간판
+  { const sg = new THREE.PlaneGeometry(2.2, .42).rotateY(Math.PI / 2); at(sg, .645, 2.66, 0); const sm = new THREE.Mesh(sg, SKATE_SIGN()); scene.add(sm); }
+  addVC('flat', kb, vcol(at(box(.42, .55, 2.2), 1.08, 0, 0), lin('#d9d4ca')));          // 진열대 윗단
+  addVC('flat', kb, vcol(at(box(.42, .28, 2.2), 1.5, 0, 0), lin('#d9d4ca')));           // 진열대 아랫단
+  const SKC = ['#e9634e', '#2f3338', '#8fd0bf', '#f4f1ea', '#3e78b8', '#f2c14e', '#c8a2d8', '#2f3338'];
+  for (const [x, y] of [[1.08, .55], [1.5, .28]]) for (let k = 0; k < 4; k++) { const c = lin(SKC[(k + (y > .4 ? 0 : 3)) % SKC.length]), z = -.78 + k * .52;
+    for (const dz of [-.065, .065]) addVC('flat', kb, at(inlineGeo(c), x - .02, y, z + dz)); }
+  SOLIDS.push({ s0: kb - 1.2, s1: kb + 1.2, u0: ub - 1.75, u1: ub + .7 });
   SKATE_SPOTS.push({ s: kb, u: su + 1.4 * face });
 }
 /* 다리 밑 밤 조명: 길이 지나가는 다리마다 상판 아래 천장등 + 땅의 불빛, 방화대교 밑 공터에는 가로등 */

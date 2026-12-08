@@ -96,7 +96,8 @@ function rebuildPlayer() {
   const old = me; me = makeAvatar(sp); scene.add(me.root);
   if (old) { me.root.position.copy(old.root.position); scene.remove(old.root); disposeAvatar(old); }
 }
-const MODES = { walk: { max: 4.9, run: 9.4, acc: 15, dec: 19, turn: 11 }, skate: { max: 10, acc: 4.4, dec: 1.4, turn: 4.8 }, bike: { max: 13.2, acc: 6.2, dec: 3.1, turn: 2.6 } };
+const MODES = { walk: { max: 4.9, run: 9.4, acc: 15, dec: 19, turn: 11 }, skate: { max: 9, run: 14, acc: 6, dec: 1.4, turn: 4.8 }, bike: { max: 13.2, run: 19, acc: 6.2, dec: 3.1, turn: 2.6 } };   // run = Shift / 조이스틱 끝까지 (가속)
+const STOP = 45;   // 자전거 · 스케이트: 손을 떼면 바로 멈춤 (m/s², 클수록 빨리)
 const keys = {}; const stick = { x: 0, y: 0, rx: 0, ry: 0, on: false };
 function collide(s, u) {
   const k = Math.floor(s / 10);
@@ -140,8 +141,8 @@ function updatePlayer(dt) {
   if ((stick.on || Math.hypot(stick.x, stick.y) > .02) && !S.sit && (stick.y < .3 || S.mode !== 'walk')) {
     const fwd = clamp(-stick.y, 0, 1), turn = clamp(stick.x, -1, 1), lim = S.mode === 'bike' ? 1.15 : 2.2;
     S.heading = wrapA(S.heading - turn * Math.pow(Math.abs(turn), .5) * lim * dt * (S.air ? .5 : 1));   // 살짝 밀면 살짝, 끝까지 밀면 확실히
-    const back = S.mode === 'bike' ? clamp((stick.y - .25) / .75, 0, 1) : 0, runT = S.mode === 'walk' && Math.hypot(stick.x, stick.y) > .96 && fwd > .75, dz0 = S.mode === 'bike' ? .12 : .12, target = back > .3 ? -3 * back : fwd < dz0 ? 0 : (runT ? cfg.run : cfg.max) * Math.min(1, (fwd - dz0) / .7);
-    if (S.speed < target) S.speed = Math.min(target, S.speed + cfg.acc * dt); else S.speed = Math.max(target, S.speed - cfg.dec * 2 * dt);
+    const back = S.mode === 'bike' ? clamp((stick.y - .25) / .75, 0, 1) : 0, runT = Math.hypot(stick.x, stick.y) > .96 && fwd > .75, dz0 = S.mode === 'bike' ? .12 : .12, target = back > .3 ? -3 * back : fwd < dz0 ? 0 : (runT ? cfg.run : cfg.max) * Math.min(1, (fwd - dz0) / .7);
+    if (S.speed < target) S.speed = Math.min(target, S.speed + cfg.acc * dt * (runT ? 1.5 : 1)); else S.speed = Math.max(target, S.speed - (S.mode !== 'walk' && target <= 0 ? STOP : cfg.dec * 2) * dt);
     if (![...ptrs.values()].some(p => !p.stick && !p.cand)) { const since = clock.elapsedTime - lastDrag; camYaw = wrapA(camYaw + wrapA(S.heading - camYaw) * Math.min(1, (since < 2.5 ? .35 : since < 4 ? 1.2 : 3.5) * dt)); }   // 다른 손가락으로 둘러본 뒤엔 천천히 돌아옴
     S.target = null; ix = iz = 0; mag = 0; S.tank = true;
   } else S.tank = false;
@@ -151,15 +152,15 @@ function updatePlayer(dt) {
   if (!S.freeLook) S.moveYaw = camYaw;
   const fx = Math.sin(S.moveYaw), fz = Math.cos(S.moveYaw), rx = -fz, rz = fx;
   const dx = fx * iz + rx * ix, dz = fz * iz + rz * ix;
-  let run = S.mode === 'walk' && (keys.ShiftLeft || keys.ShiftRight || (stick.on && mag > .97));
+  let run = keys.ShiftLeft || keys.ShiftRight || (stick.on && mag > .97);
   if (mag <= .05 && S.target) { const d = Math.hypot(S.target.s - S.s, S.target.u - S.u); if (d < .6 || S.target.stuck > .7) S.target = null; else { tgt = true; mag = Math.min(1, d / 1.5); run = S.mode === 'walk' && S.target.run; } }
   if (mag > .05 && !S.tank) {
     const want = tgt ? headingToward(S.s, S.u, S.target.s, S.target.u) : Math.atan2(dx, dz), diff = wrapA(want - S.heading);
     const tr = cfg.turn * dt * (S.mode === 'bike' ? (.55 + .45 * clamp(1 - S.speed / cfg.max, 0, 1)) : 1) * (S.air ? .4 : 1);
     S.heading = wrapA(S.heading + clamp(diff, -tr, tr));
     let target = (run ? cfg.run : cfg.max) * mag; if (S.mode !== 'walk' && Math.cos(diff) < -.2) target = 0;
-    if (S.speed < target) S.speed = Math.min(target, S.speed + cfg.acc * dt * (run ? 1.25 : 1)); else S.speed = Math.max(target, S.speed - cfg.dec * 3 * dt);
-  } else if (!S.air && !S.tank) S.speed = S.speed < 0 ? Math.min(0, S.speed + cfg.dec * 2 * dt) : Math.max(0, S.speed - cfg.dec * dt);
+    if (S.speed < target) S.speed = Math.min(target, S.speed + cfg.acc * dt * (run ? (S.mode === 'walk' ? 1.25 : 1.5) : 1)); else S.speed = Math.max(target, S.speed - (S.mode !== 'walk' && target <= 0 ? STOP : cfg.dec * 3) * dt);
+  } else if (!S.air && !S.tank) { const d = S.mode !== 'walk' ? STOP : cfg.dec; S.speed = S.speed < 0 ? Math.min(0, S.speed + d * 2 * dt) : Math.max(0, S.speed - d * dt); }
   if (Math.abs(S.speed) > 1e-3) {
     const vx = Math.sin(S.heading) * S.speed, vz = Math.cos(S.heading) * S.speed, t = tangent(S.s);
     let ns = S.s + (vx * t[0] + vz * t[1]) * dt, nu = S.u + (-vx * t[1] + vz * t[0]) * dt;

@@ -47,7 +47,7 @@ function building(s, u, ws, du, h, kind, col) {
 }
 function buildCity() {
   const APAL = ['#b8bbbe', '#a9adb1', '#c3c5c7', '#9fa3a8', '#b4b1ac', '#bdbfc1', '#a5a8a6'].map(lin), GPAL = ['#9ea8b1', '#aab2ba', '#8f99a3', '#b2b8bd', '#a1a6ab'].map(lin);   // 회색 계열 (밝은 회색 ~ 쥐색, 유리 건물은 푸른 회색)   // 모두 아이보리   // 모두 연한 노랑 계열   // 유리 건물도 아이보리로 통일
-  const hr = (south, s) => south ? (s < 330 ? [30, 70] : s < 1603 ? [40, 75] : s < 2063 ? [70, 170] : s < 3050 + HO ? [35, 70] : [55, 110]) : (s < 900 ? [20, 45] : s < 1700 ? [35, 70] : s < 2850 + HO ? [45, 90] : [40, 80]);
+  const hr = (south, s) => south ? (s < 330 ? [30, 70] : s < YO + 1000 ? [40, 75] : s < YO + 1460 ? [70, 170] : s < 3050 + HO ? [35, 70] : [55, 110]) : (s < 900 ? [20, 45] : s < YO + 1097 ? [35, 70] : s < 2850 + HO ? [45, 90] : [40, 80]);
   const nearBr = s => Object.values(BRIDGE_S).some(b => Math.abs(s - b) < 32);
   const row = (south, s, r) => { const [a, b] = hr(south, s); let h = RR(a, b) * (r ? 1 : .8); const g = h > 62 && R() < .65; const ws = g ? RR(24, 36) : RR(42, 60), du = g ? RR(22, 30) : RR(13, 16);
     const u = south ? leveeU(s) + RUN + ROADW + 26 + r * 80 + RR(-8, 8) : NORTH - 120 - r * 80 + RR(-8, 8);
@@ -56,13 +56,13 @@ function buildCity() {
   for (let s = -900; s < L + 1500; s += RR(48, 64)) { if (nearBr(s)) continue; for (let r = 0; r < 4; r++) { row(true, s, r); row(false, s, r); } }
   // 랜드마크 (s를 1/3로 옮김)
   const LM = (s, u, w, h, d, c) => building(s, u, d, w, h, 'g', pick(GPAL));
-  add('flat', 1563, box(90, 30, 150), M(1563, leveeU(1563) + RUN + 160, H_LEV), lin('#e8e2d4'), { jit: .02, ao: .1 });
-  add('flat', 1563, new THREE.SphereGeometry(32, 16, 8, 0, 6.3, 0, 1.57), M(1563, leveeU(1563) + RUN + 160, H_LEV + 30), lin('#8fb3a0'), { jit: .02, ao: 0 });
-  LM(1670, leveeU(1670) + RUN + 290, 34, 333, 30, '#9fb6c6'); LM(1688, leveeU(1688) + RUN + 290, 34, 300, 30, '#a8bdca');
-  LM(1836, leveeU(1836) + RUN + 180, 34, 284, 30, '#9cb3c3'); LM(1853, leveeU(1853) + RUN + 180, 30, 220, 28, '#aec1cd');
-  add('glass', 2020, prism(24, 32, 249, 6, 0, 16, 16), M(2020, leveeU(2020) + RUN + 90, H_LEV), lin('#f3ede1'), { jit: .02, ao: .05, uv: true });   // 63빌딩 (금빛 유리)
+  add('flat', YO + 960, box(90, 30, 150), M(YO + 960, leveeU(YO + 960) + RUN + 160, H_LEV), lin('#e8e2d4'), { jit: .02, ao: .1 });
+  add('flat', YO + 960, new THREE.SphereGeometry(32, 16, 8, 0, 6.3, 0, 1.57), M(YO + 960, leveeU(YO + 960) + RUN + 160, H_LEV + 30), lin('#8fb3a0'), { jit: .02, ao: 0 });
+  LM(YO + 1067, leveeU(YO + 1067) + RUN + 290, 34, 333, 30, '#9fb6c6'); LM(YO + 1085, leveeU(YO + 1085) + RUN + 290, 34, 300, 30, '#a8bdca');
+  LM(YO + 1233, leveeU(YO + 1233) + RUN + 180, 34, 284, 30, '#9cb3c3'); LM(YO + 1250, leveeU(YO + 1250) + RUN + 180, 30, 220, 28, '#aec1cd');
+  add('glass', YO + 1417, prism(24, 32, 249, 6, 0, 16, 16), M(YO + 1417, leveeU(YO + 1417) + RUN + 90, H_LEV), lin('#f3ede1'), { jit: .02, ao: .05, uv: true });   // 63빌딩 (금빛 유리)
   LM(2193 + HO, leveeU(2193 + HO) + RUN + 110, 130, 20, 85, '#8aa3b5');
-  for (const [s, h] of [[2003, 190], [2023, 170], [2043, 200]]) LM(s, NORTH - 400, 30, h, 30, '#aab6c0');
+  for (const [s, h] of [[YO + 1400, 190], [YO + 1420, 170], [YO + 1440, 200]]) LM(s, NORTH - 400, 30, h, 30, '#aab6c0');
   // 롯데월드타워 · 남산 · 산들
   { const m = M(2563 + HO, 900, H_LEV, Math.PI / 4); add('flat', 2563 + HO, new THREE.CylinderGeometry(14, 34, 555, 4).translate(0, 277, 0), m, lin('#c9d3dc'), { jit: .02, ao: 0 }); }
   const hill = (s, u, r, h, c) => add('flat', s, new THREE.SphereGeometry(1, 24, 10, 0, 6.3, 0, 1.57), M(s, u, H_LEV - 2, R() * 6, r, h, r * .75), lin(c), { jit: .03, ao: 0 });
