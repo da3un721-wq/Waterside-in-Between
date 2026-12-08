@@ -55,7 +55,7 @@ function buildUnderLights() {
 }
 function buildStations() {   // 길 곳곳의 대여소 (길 안쪽 화단 자리)
   { const s0 = 8, su = westU(s0 + 4) + 7; addStation(s0, su, 0, 6, -1); }
-  for (const s0 of [296, 1036, 2431 + HO, BO + 2380]) addStation(s0, BIKE[1] + 2.3, YB(s0), 5, -1);
+  for (const s0 of [296, 722, 1036, 2122, 2431 + HO, 3172 + HO, BO + 2380]) addStation(s0, BIKE[1] + 2.3, YB(s0), 5, -1);
 }
 function buildSpawn() {
   const T = START_N, u0 = SPAWN.u0, w = TUN.w, yc = TUN.cityY, h = TUN.h, uw = u0 - 1.02;

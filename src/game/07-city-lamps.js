@@ -61,7 +61,7 @@ function buildCity() {
   LM(YO + 1067, leveeU(YO + 1067) + RUN + 290, 34, 333, 30, '#9fb6c6'); LM(YO + 1085, leveeU(YO + 1085) + RUN + 290, 34, 300, 30, '#a8bdca');
   LM(YO + 1233, leveeU(YO + 1233) + RUN + 180, 34, 284, 30, '#9cb3c3'); LM(YO + 1250, leveeU(YO + 1250) + RUN + 180, 30, 220, 28, '#aec1cd');
   add('glass', YO + 1417, prism(24, 32, 249, 6, 0, 16, 16), M(YO + 1417, leveeU(YO + 1417) + RUN + 90, H_LEV), lin('#f3ede1'), { jit: .02, ao: .05, uv: true });   // 63빌딩 (금빛 유리)
-  LM(2193 + HO, leveeU(2193 + HO) + RUN + 110, 130, 20, 85, '#8aa3b5');
+  LM(BRIDGE_S.hangang + 31, leveeU(BRIDGE_S.hangang + 31) + RUN + 110, 130, 20, 85, '#8aa3b5');
   for (const [s, h] of [[YO + 1400, 190], [YO + 1420, 170], [YO + 1440, 200]]) LM(s, NORTH - 400, 30, h, 30, '#aab6c0');
   // 롯데월드타워 · 남산 · 산들
   { const m = M(2563 + HO, 900, H_LEV, Math.PI / 4); add('flat', 2563 + HO, new THREE.CylinderGeometry(14, 34, 555, 4).translate(0, 277, 0), m, lin('#c9d3dc'), { jit: .02, ao: 0 }); }
@@ -72,7 +72,7 @@ function buildCity() {
     const put = (g, mt) => { const m = new THREE.Mesh(g, mt); m.applyMatrix4(M(ns, nu, top - 3)); scene.add(m); };
     put(cyl(5, 4, 8, 10), tmat); put(cyl(2.6, 1.9, 62, 10).translate(0, 8, 0), tmat); put(cyl(7, 7.8, 3.2, 16).translate(0, 54, 0), tmat); put(cyl(7.8, 7, 5, 16).translate(0, 57.2, 0), tmat);
     put(cyl(7.9, 7.9, .9, 16).translate(0, 59, 0), lmat); put(cyl(5.6, 4, 3, 16).translate(0, 62.2, 0), tmat); put(cyl(.9, .3, 34, 6).translate(0, 65, 0), tmat); }
-  hill(-500, NORTH - 500, 300, 125, '#86a080'); hill(2133 + HO, NORTH - 350, 260, 81, '#86a080');
+  hill(-500, NORTH - 500, 300, 125, '#86a080'); hill(BRIDGE_S.hangang - 29, NORTH - 350, 260, 81, '#86a080');
   for (let s = -2500; s < L + 3500; s += 1300) hill(s + RR(-300, 300), -5800 + RR(-500, 500), RR(1800, 2600), RR(600, 836), '#9aa8b6');
   for (let s = -2000; s < L + 3000; s += 1500) hill(s, 5600 + RR(-400, 400), RR(1500, 2100), RR(420, 632), '#a6b2bd');
 }

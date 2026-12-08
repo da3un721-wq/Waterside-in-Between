@@ -40,8 +40,8 @@ function M(s, u, y, rotY, sx, sy, sz, rx, rz) {
 /* ---------- where things are ---------- */
 /* 맵 1.5배: 공원 모양은 그대로 두고 공원 사이 길만 늘림. 여의도 구간은 YO, 반포 구간은 BO 만큼 뒤로 */
 const YO = 303, BO = 1253 + HO;   // YO: 여의도 공원 · 마포대교 위치 (작을수록 방화 쪽). 마포 ↔ 한강대교 = 659m
-const BRIDGE_S = { haengju: -560, banghwa: 60, magok: 596, yanghwa: 1147, mapo: YO + 1200, hangang: 2162 + HO, rail: 2910 + HO, banpo: BO + 2270, jamsil: 3853 + HO, jamsilRail: 3933 + HO, olympic: 4083 + HO, gwangjin: 4353 + HO, gangdong: 4753 + HO };
-const NADEUL = [1014, 2408 + HO], START_N = -66, END_N = BO + 2440;   // 나들목: 가운데 둘은 쉼터 + 전망데크 세트. START_N = 강서 토끼굴 (스폰), END_N = 반포 옆 (들어가면 스폰으로 돌아감)
+const BRIDGE_S = { haengju: -560, banghwa: 60, magok: 596, yanghwa: 1147, mapo: YO + 1200, hangang: 2520 + HO, rail: 2910 + HO, banpo: BO + 2270, jamsil: 3853 + HO, jamsilRail: 3933 + HO, olympic: 4083 + HO, gwangjin: 4353 + HO, gangdong: 4753 + HO };
+const NADEUL = [700, 1014, 2100, 2408 + HO, 3150 + HO], START_N = -66, END_N = BO + 2440;   // 나들목: 가운데 둘은 쉼터 + 전망데크 세트. START_N = 강서 토끼굴 (스폰), END_N = 반포 옆 (들어가면 스폰으로 돌아감)
 const ALL_TUN = [START_N, ...NADEUL, END_N];
 const S0 = -110, S1 = END_N + 2;                       // walkable along s
 const bump = (s, a, b, r) => smooth(a - r, a, s) * (1 - smooth(b, b + r, s));
