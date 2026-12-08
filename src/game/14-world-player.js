@@ -70,7 +70,7 @@ function updateNPCs(dt, t) {
   for (const n of npcs) {
     { const ps = n.seat ? n.seat.s : n.s, pu = n.seat ? n.seat.u : n.u, vis = Math.abs(ps - S.s) < far && Math.abs(pu - S.u) < far; n.av.root.visible = vis; if (!vis && n.type !== 'walk' && n.type !== 'jog' && n.type !== 'cycle') continue; }
     if (n.type === 'idle') { P(n.s, n.u, n.y, n.av.root.position); n.av.root.rotation.y = n.h ?? (n.h = R() * 6.3); n.s += Math.sin(t * .3 + n.av.seed) * dt * .3; animAv(n.av, { speed: 0, mode: 'walk' }, dt, t); continue; }
-    if (n.type === 'guitar') { P(n.s, n.u, n.y, n.av.root.position); n.av.root.rotation.y = headingToward(n.s, n.u, n.s, n.u - 10); animAv(n.av, { speed: 0, mode: 'walk', sit: true, sitH: .52, guitar: true }, dt, t); continue; }
+    if (n.type === 'guitar') { P(n.s, n.u, n.y, n.av.root.position); n.av.root.rotation.y = headingToward(n.s, n.u, n.s, n.u + 10); animAv(n.av, { speed: 0, mode: 'walk', sit: true, sitH: .52, guitar: true }, dt, t); continue; }
     if (n.type === 'sit') { const st = n.seat; P(st.s, st.u, st.lie ? st.y : st.y - st.h, n.av.root.position); n.av.root.rotation.y = st.yaw; animAv(n.av, { speed: 0, mode: 'walk', sit: true, lie: !!st.lie, sitH: st.h }, dt, t); continue; }
     n.speed = n.base; n.s += n.dir * n.speed * dt;
     if (n.s > n.B || n.s < n.A) { n.s = clamp(n.s, n.A, n.B); n.dir = n.s >= n.B ? -1 : 1;   // 돌아설 때 우측 통행 차선으로
