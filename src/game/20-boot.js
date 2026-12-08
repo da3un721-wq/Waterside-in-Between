@@ -4,7 +4,9 @@
 const hot = window.claude && window.claude.hot;
 const GLB_URL = new URL('assets/character.glb', document.baseURI).href;   // public/assets/character.glb
 function boot(data) {
-  fetch(GLB_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(buf => new THREE.GLTFLoader().parse(buf, '', gltf => {
+  const glb = window.__CHAR_GLB ? Promise.resolve(Uint8Array.from(atob(window.__CHAR_GLB), c => c.charCodeAt(0)).buffer)   // 한 파일 미리보기용 (모델을 글자로 품은 경우)
+    : fetch(GLB_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  glb.then(buf => new THREE.GLTFLoader().parse(buf, '', gltf => {
     gltf.scene.traverse(o => { if (o.isMesh) CHAR[o.name] = o.geometry; });
     prepareBody(CHAR.body);
     if (data && data.s) { S.s = data.s; S.u = data.u; S.heading = data.heading; S.species = data.species || 'human'; S.hp = !!data.hp; intro = 1; }
