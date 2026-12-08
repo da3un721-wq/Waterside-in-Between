@@ -1,0 +1,8 @@
+{
+  "name": "틈에 있는 물가",
+  "short_name": "물가",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#000000",
+  "theme_color": "#16202c"
+}
