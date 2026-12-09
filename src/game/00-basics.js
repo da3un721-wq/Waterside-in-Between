@@ -6,7 +6,7 @@
    ========================================================= */
 const DEMO = false, demoAuto = () => false;   // 전시용(자동 코스)은 뺐어요. 남은 DEMO 분기는 항상 꺼져 있음
 const MOBILE = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 560;
-const Q = MOBILE ? { dpr: Math.min(devicePixelRatio || 1, 2), shadow: 2048, grass: .25, npc: 8, bloom: .45, msaa: 4 }   // 폰: 해상도 2배까지 + 계단 현상 줄이기(MSAA)
+const Q = MOBILE ? { dpr: Math.min(devicePixelRatio || 1, 1.85), shadow: 2048, grass: .25, npc: 8, bloom: .45, msaa: 4 }   // 폰: 해상도 2배까지 + 계단 현상 줄이기(MSAA)
                  : { dpr: Math.min(devicePixelRatio || 1, 2), shadow: 4096, grass: .8, npc: 18, bloom: .6 };
 const HO = 0;   // 여의도 공원 동쪽(한강대교 · 철교 · 반포 …)을 전부 이만큼 뒤로. 여의도 · 마포대교는 YO로 따로 움직임
 const L = 3850 + HO, WATER_Y = -0.6, H_LEV = 10, RUN = 12, ROADW = 26, NORTH = -705;
