@@ -6,7 +6,8 @@ let FP = false;   // 끝까지 확대하면 1인칭
 const setDist = d => { camDist = clamp(d, .5, 14); FP = camDist < 2.1; if (FP) camDist = 1.6; };   // 머리 가까이까지 확대하면 1인칭
 /* 카메라가 뚫고 들어가면 안 되는 것: 건물 · 매점 (SOLIDS), 교각 · 기둥 · 나무 줄기, 나무 잎 덩어리 */
 function camHit(s, u, y) {
-  for (const r of SOLIDS) if (s > r.s0 - .35 && s < r.s1 + .35 && u > r.u0 - .35 && u < r.u1 + .35 && y < groundY(s, u) + 4.4) return true;
+  for (const r of SOLIDS) { if (S.s > r.s0 - .6 && S.s < r.s1 + .6 && S.u > r.u0 - .6 && S.u < r.u1 + .6) continue;   // 내가 앉거나 누운 평상 · 단 자체는 무시 (안 그러면 카메라가 몸에 붙어 확대 · 축소가 안 됨)
+    if (s > r.s0 - .35 && s < r.s1 + .35 && u > r.u0 - .35 && u < r.u1 + .35 && y < groundY(s, u) + 4.4) return true; }
   const k = Math.floor(s / 10);
   for (let b = k - 1; b <= k + 1; b++) for (const c of world.cBins[b] || []) { const d = Math.hypot(s - c.s, u - c.u); if (!c.tree && Math.hypot(S.s - c.s, S.u - c.u) < c.r + 1.2) continue;   // 내가 앉은 의자 · 기댄 기둥은 무시
     if (c.tree) { if (d < c.cr && y > c.gy + c.h * .55 && y < c.gy + c.h + c.cr * 1.4) return true; if (d < c.r + .25 && y < c.gy + c.h) return true; }
