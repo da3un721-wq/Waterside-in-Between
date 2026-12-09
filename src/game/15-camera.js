@@ -22,7 +22,7 @@ function updateCamera(dt, t) {
   camTarget.copy(me.root.position); camTarget.y += S.sit && S.sit.lie ? .5 : S.mode === 'bike' ? 1.65 : 1.3;
   const k = smooth(0, 1, intro), ts = tunnelAt(S.s, S.u);
   CAMB.k = dmp(CAMB.k, S.mode === 'bike' ? 1 : 0, 1 - Math.exp(-2.2 * dt));   // 자전거: 시야를 넓게 (부드럽게 바뀜)
-  let dist = lerp(7.5, camDist * (1 + .55 * CAMB.k), k), pitch = lerp(.1, camPitch + .07 * CAMB.k, k); const yaw = camYaw + lerp(Math.PI * .92, 0, k);
+  let dist = lerp(7.5, camDist * (1 + .25 * CAMB.k), k), pitch = lerp(.1, camPitch + .07 * CAMB.k, k); const yaw = camYaw + lerp(Math.PI * .92, 0, k);
   if (ts !== null) { dist = Math.min(dist, 3.4); pitch = Math.min(pitch, .22); }
   const want = V3(camTarget.x - Math.sin(yaw) * dist * Math.cos(pitch), camTarget.y + dist * Math.sin(pitch), camTarget.z - Math.cos(yaw) * dist * Math.cos(pitch));
   const tg = tangent(S.s), rel = want.clone().sub(camTarget); let cs = S.s + rel.x * tg[0] + rel.z * tg[1], cu = S.u - rel.x * tg[1] + rel.z * tg[0];
@@ -42,6 +42,6 @@ function updateCamera(dt, t) {
     for (const [w, h, d, x, y, z] of [[.36, .01, .28, 0, -.19, -.22], [.36, .2, .012, 0, -.19, -.36], [.36, .2, .012, 0, -.19, -.08], [.012, .2, .28, -.18, -.19, -.22], [.012, .2, .28, .18, -.19, -.22]]) { const bx = box(w, h, d); bx.translate(x, y, z); parts.push(vcol(bx, lin('#d9d6cf'))); }
     HANDLE.g = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(parts), propMat); HANDLE.g.position.set(0, -.25, -.58); camera.add(HANDLE.g); scene.add(camera); }   // 1인칭 자전거: 앞에 핸들 · 바구니
   HANDLE.g.visible = FP && S.mode === 'bike'; if (HANDLE.g.visible) HANDLE.g.rotation.set(-.08, -stick.x * .22, 0);
-  { const f = CAMB.fov + 9 * CAMB.k; if (Math.abs(camera.fov - f) > .05) { camera.fov = f; camera.updateProjectionMatrix(); } }
+  { const f = CAMB.fov + 4 * CAMB.k; if (Math.abs(camera.fov - f) > .05) { camera.fov = f; camera.updateProjectionMatrix(); } }   // 자전거: 시야 조금만 넓게
 }
 

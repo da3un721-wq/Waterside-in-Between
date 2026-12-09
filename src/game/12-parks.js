@@ -48,21 +48,21 @@ function buildYeouido() {
     const sh = s => shoreU(s), dd = s => (le - sh(s)) / 6;
     for (let i = 0; i < 6; i++) { const ua = s => sh(s) + i * dd(s), ub = s => sh(s) + (i + 1) * dd(s), y = .3 * (i + 1);
       pave(s0, s1, ua, ub, y, i % 2 ? GR : GR2, 2); add('flat', s0, ribbonGeo(s0, s1, 2, ua, ua, K(y - .3), K(y)), null, STONE, { jit: .03 });
-      if (i > 0) for (let s = s0 + 1.5; s < s1 - 1; s += RR(2.4, 4.2)) STEP_SEATS.push({ s, u: ua(s) + .32, y, gy: y - .3, yaw: yawAt(s) + Math.PI / 2, h: .3 }); }
+      if (i > 0) for (let s = s0 + 1.5; s < s1 - 1; s += RR(2.4, 4.2)) STEP_SEATS.push({ s, u: ua(s) + .12, y, gy: y - .3, yaw: yawAt(s) + Math.PI / 2, h: .3 }); }
     add('flat', s0, ribbonGeo(s0, s1, 2, sh, sh, K(-1), K(0)), null, STONE, { jit: .03 });
     for (const ss of [s0, s1]) for (const off of [0, ss === s0 ? -.6 : .6]) uRib(ss + off, ss + off, sh(ss) - .5, le, K(-1), u => .3 * Math.min(6, Math.floor((u - sh(ss)) / dd(ss)) + 1) + .55, STONE);
     RAISE((s, u) => (s > s0 && s < s1 && u > sh(s) && u < le) ? .3 * Math.min(6, Math.floor((u - sh(s)) / dd(s)) + 1) : null);
-    SITZ.push((s, u) => { if (s <= s0 || s >= s1 || u <= sh(s) || u >= le) return null; const k = Math.min(5, Math.floor((u - sh(s)) / dd(s))); if (k < 1) return null; return { s, u: sh(s) + k * dd(s) + .32, y: .3 * (k + 1), gy: .3 * k, h: .3, yaw: yawAt(s) + Math.PI / 2 }; }); }
+    SITZ.push((s, u) => { if (s <= s0 || s >= s1 || u <= sh(s) || u >= le) return null; const k = Math.min(5, Math.floor((u - sh(s)) / dd(s))); if (k < 1) return null; return { s, u: sh(s) + k * dd(s) + .12, y: .3 * (k + 1), gy: .3 * k, h: .3, yaw: yawAt(s) + Math.PI / 2 }; }); }
   // --- 길에서 위쪽 피크닉존으로 오르는 넓은 계단 8단 (한 단 1.6m)
   const ua0 = STEP_U0, us0 = Y(1068), us1 = Y(1392), yb = 1.8, sd = STEP_W / STEP_N, rise = (PLY - yb) / STEP_N;
   CLEAR.push({ s0: us0 - 2, s1: us1 + 2, u0: ua0 - .8, u1: top + .5 });
   for (let i = 0; i < STEP_N; i++) { const u0 = ua0 + i * sd, y = yb + rise * (i + 1);
     pave(us0, us1, u0, u0 + sd, y, i % 2 ? GR : GR2); riser(us0, us1, u0, y - rise, y, STONE);
     if (i % 2 === 1) pave(us0 + .4, us1 - .4, u0 + .05, u0 + .6, y + .02, WOOD);
-    if (i < STEP_N - 1) for (let s = us0 + 1.5; s < us1 - 1; s += RR(3, 5)) STEP_SEATS.push({ s, u: u0 + sd + .35, y: y + rise, gy: y, yaw: yawAt(s) + Math.PI / 2, h: rise }); }
+    if (i < STEP_N - 1) for (let s = us0 + 1.5; s < us1 - 1; s += RR(3, 5)) STEP_SEATS.push({ s, u: u0 + sd + .15, y: y + rise, gy: y, yaw: yawAt(s) + Math.PI / 2, h: rise }); }
   for (const ss of [us0, us1]) for (const off of [0, ss === us0 ? -.6 : .6]) uRib(ss + off, ss + off, ua0, top + .6, K(0), u => yb + rise * Math.min(STEP_N, Math.floor((u - ua0) / sd) + 1) + .55, STONE);
   RAISE((s, u) => (s > us0 && s < us1 && u > ua0 && u < top) ? yb + rise * (Math.floor((u - ua0) / sd) + 1) : null);
-  SITZ.push((s, u) => { if (s <= us0 || s >= us1 || u <= ua0 || u >= top) return null; const k = Math.floor((u - ua0) / sd); return { s, u: ua0 + k * sd + .35, y: yb + rise * (k + 1), gy: yb + rise * k, h: rise, yaw: yawAt(s) + Math.PI / 2 }; });
+  SITZ.push((s, u) => { if (s <= us0 || s >= us1 || u <= ua0 || u >= top) return null; const k = Math.floor((u - ua0) / sd); return { s, u: ua0 + k * sd + .15, y: yb + rise * (k + 1), gy: yb + rise * k, h: rise, yaw: yawAt(s) + Math.PI / 2 }; });
   // --- 물빛광장: 계단 위 넓은 돌 광장 + 큰 얕은 물놀이장(바닥분수) + 세 면 앉는 단 + 뒤에서 흘러드는 물길
   const P0 = Y(1204), P1 = Y(1268), Q0 = top + 10, Q1 = top + 34;
   { CLEAR.push({ s0: Y(1190), s1: Y(1282), u0: top - .5, u1: Q1 + 8 });
@@ -81,7 +81,7 @@ function buildYeouido() {
     for (let i = 0; i < 3; i++) waterRib(WCH.s0, WCH.s1, Q1 + 1.4 * i, Q1 + 1.4 * (i + 1), PLY + .4 * (i + 1) + .03, W1);   // 물이 단을 타고 흘러듦
     const tierY = (s, u) => { const w = 1.4; let k = -1; if (s < P0 && s > P0 - 4.2 && u > Q0 && u < Q1 + 4.2) k = Math.floor((P0 - s) / w); else if (s > P1 && s < P1 + 4.2 && u > Q0 && u < Q1 + 4.2) k = Math.floor((s - P1) / w); else if (s >= P0 - 4.2 && s <= P1 + 4.2 && u >= Q1 && u < Q1 + 4.2) k = Math.floor((u - Q1) / w); if (k < 0) return null; if (u > Q1) k = Math.max(k, Math.floor((u - Q1) / w)); return Math.min(2, k); };
     RAISE((s, u) => { const k = tierY(s, u); return k === null ? (s > P0 && s < P1 && u > Q0 && u < Q1 ? PLY - .2 : null) : PLY + .4 * (k + 1); });
-    SITZ.push((s, u) => { const k = tierY(s, u); if (k === null) return null; if (s < P0) return { s: P0 - 1.4 * k - .35, u, y: PLY + .4 * (k + 1), gy: PLY + .4 * k, h: .4, yaw: yawAt(s) + Math.PI }; if (s > P1) return { s: P1 + 1.4 * k + .35, u, y: PLY + .4 * (k + 1), gy: PLY + .4 * k, h: .4, yaw: yawAt(s) }; return { s, u: Q1 + 1.4 * k + .35, y: PLY + .4 * (k + 1), gy: PLY + .4 * k, h: .4, yaw: yawAt(s) - Math.PI / 2 }; });
+    SITZ.push((s, u) => { const k = tierY(s, u); if (k === null) return null; if (s < P0) return { s: P0 - 1.4 * k - .15, u, y: PLY + .4 * (k + 1), gy: PLY + .4 * k, h: .4, yaw: yawAt(s) + Math.PI }; if (s > P1) return { s: P1 + 1.4 * k + .15, u, y: PLY + .4 * (k + 1), gy: PLY + .4 * k, h: .4, yaw: yawAt(s) }; return { s, u: Q1 + 1.4 * k + .15, y: PLY + .4 * (k + 1), gy: PLY + .4 * k, h: .4, yaw: yawAt(s) - Math.PI / 2 }; });
     for (const [x, u] of [[Y(1194), top + 3], [Y(1278), top + 3], [Y(1194), Q1 + 6], [Y(1278), Q1 + 6]]) { add('flat', x, cyl(.12, .075, 6, 10), M(x, u, PLY), C.pole, { jit: .02 }); add('lamp', x, box(.5, .05, .5).translate(0, 6, 0), M(x, u, PLY), lin('#fff1d6'), { jit: 0, ao: 0 }); addCircle(x, u, .2); }
     for (let i = 0; i < 4; i++) KIDS.push({ s: RR(P0 + 4, P1 - 4), u: RR(Q0 + 3, Q1 - 3), y: PLY - .2 });
   }
@@ -166,7 +166,7 @@ function buildBanpo() {   // 강 → 강 쪽 계단 6단 → 아래 광장 → �
   CLEAR.push({ s0: Cs - half - 2, s1: Cs + half + 2, u0: sh - 3, u1: le + .2, noRock: true, noFence: true });
   // 강 쪽 계단 (물가 → 아래 광장 1.8m)
   for (let i = 0; i < 6; i++) { const ua = sh + i * 14 / 6, ub = ua + 14 / 6, y = .3 * (i + 1); pave(Cs - half, Cs + half, ua, ub, y, i % 2 ? GR : GR2, 2); riser(Cs - half, Cs + half, ua, y - .3, y, STONE);
-    if (i > 0) for (let x = Cs - half + 1.5; x < Cs + half - 1; x += RR(2.6, 4)) STEP_SEATS.push({ s: x, u: ua + .32, y, gy: y - .3, yaw: yawAt(x) + Math.PI / 2, h: .3 }); }
+    if (i > 0) for (let x = Cs - half + 1.5; x < Cs + half - 1; x += RR(2.6, 4)) STEP_SEATS.push({ s: x, u: ua + .12, y, gy: y - .3, yaw: yawAt(x) + Math.PI / 2, h: .3 }); }
   riser(Cs - half, Cs + half, sh, -1, 0, STONE);
   // 아래 광장 (반원 무대 + 앞 띠)
   pave(Cs - half, Cs + half, sh + 14, FAN.u, base, GR2, 2); polarRib(0, r0, base, base, lin('#c7beb0'), A0, A1);
@@ -175,7 +175,7 @@ function buildBanpo() {   // 강 → 강 쪽 계단 6단 → 아래 광장 → �
   for (let i = 1; i <= n; i++) { const ra = r0 + (i - 1) * dr, rb = ra + dr, y = base + rise * i;
     polarRib(ra, rb, y, y, i % 2 ? GR : GR2, A0, A1); polarWall(ra, y - rise, y, STONE, A0, A1);
     if (i % 2 === 0) polarRib(ra + .05, ra + .6, y + .02, y + .02, C.wood, A0 + .01, A1 - .01);
-    if (i < n) { const r = ra + dr + .35, m = Math.floor(Math.PI * r / 1.2); for (let k = 1; k < m; k++) { const a = Math.PI * k / m + RR(-.008, .008), x = Cs + r * Math.cos(a), u = FAN.u + r * Math.sin(a), st = { s: x, u, y, gy: y - rise, h: rise, yaw: headingToward(x, u, Cs, FAN.u - 8) }; FAN_SEATS.push(st); } } }
+    if (i < n) { const r = ra + dr + .15, m = Math.floor(Math.PI * r / 1.2); for (let k = 1; k < m; k++) { const a = Math.PI * k / m + RR(-.008, .008), x = Cs + r * Math.cos(a), u = FAN.u + r * Math.sin(a), st = { s: x, u, y, gy: y - rise, h: rise, yaw: headingToward(x, u, Cs, FAN.u - 8) }; FAN_SEATS.push(st); } } }
   // 반원 양 옆 끝 (아래 광장을 향한 계단 단면) · 바깥 모서리 옹벽
   const stepAt = d => d < r0 ? base : d > rim ? YB(Cs + d) : base + rise * Math.min(n, Math.floor((d - r0) / dr) + 1);
   for (const sd of [-1, 1]) { const a1 = sd < 0 ? Cs - half : Cs + r0, a2 = sd < 0 ? Cs - r0 : Cs + half; add('flat', a1, ribbonGeo(a1, a2, .4, K(FAN.u), K(FAN.u), K(base - .05), x => stepAt(Math.abs(x - Cs)) + .03), null, STONE, { jit: .03 }); }
@@ -186,7 +186,7 @@ function buildBanpo() {   // 강 → 강 쪽 계단 6단 → 아래 광장 → �
   for (const [x, u] of [[Cs - half + 3, FAN.u - 2], [Cs + half - 3, FAN.u - 2], [Cs - half + 3, sh + 15.5], [Cs + half - 3, sh + 15.5]]) { const gy = base; add('flat', x, cyl(.12, .075, 6, 10), M(x, u, gy), C.pole, { jit: .02 }); add('lamp', x, box(.5, .05, .5).translate(0, 6, 0), M(x, u, gy), lin('#fff1d6'), { jit: 0, ao: 0 }); addCircle(x, u, .2); }
   RAISE((x, u) => fanY(x, u));
   SITZ.push((x, u) => { if (Math.abs(x - Cs) > half || u < sh) return null;   // 반포 계단: 서 있는 단의 앞 끝에 앉기
-    if (u < sh + 14) { const k = Math.min(5, Math.floor((u - sh) / (14 / 6))); if (k < 1) return null; return { s: x, u: sh + k * 14 / 6 + .32, y: .3 * (k + 1), gy: .3 * k, h: .3, yaw: yawAt(x) + Math.PI / 2 }; }
+    if (u < sh + 14) { const k = Math.min(5, Math.floor((u - sh) / (14 / 6))); if (k < 1) return null; return { s: x, u: sh + k * 14 / 6 + .12, y: .3 * (k + 1), gy: .3 * k, h: .3, yaw: yawAt(x) + Math.PI / 2 }; }
     if (u < FAN.u) return null; const r = Math.hypot(x - Cs, u - FAN.u); if (r < r0 || r > rim) return null; const k = Math.min(n - 1, Math.floor((r - r0) / dr)), a = Math.atan2(u - FAN.u, x - Cs), rr = r0 + k * dr + .35;
     const ss = Cs + rr * Math.cos(a), uu = FAN.u + rr * Math.sin(a); return { s: ss, u: uu, y: base + rise * (k + 1), gy: base + rise * k, h: rise, yaw: headingToward(ss, uu, Cs, FAN.u - 8) }; });
   { const x = Cs + half - 2, uu = BIKE[1] + 10.4; addStore(x, uu, Math.max(YB(x), groundY(x, uu)), 'cu', -1); }   // CU: 광장 맞은편 길 안쪽 평지, 강을 보게

@@ -1,6 +1,7 @@
 /* =========================================================
    15. audio (starts on first input): 물결 · 찰랑임 · 바람 · 새 (낮) · 풀벌레 (밤) · 발소리
    ========================================================= */
+let fountG = null, fountL = null;   // 반포 달빛무지개분수 물소리
 let AC = null, master, waterG, lapG, lapF, windG, windF, bugG, bugO, nearW = 0;
 const AUD = { nextSplash: 0, nextBird: 2, step: 0 };
 function startAudio() {
@@ -15,6 +16,8 @@ function startAudio() {
   lapF = AC.createBiquadFilter(); lapF.type = 'bandpass'; lapF.frequency.value = 900; lapF.Q.value = .9; lapG = AC.createGain(); lapG.gain.value = 0; white.connect(lapF).connect(lapG).connect(master);
   windF = AC.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 600; windF.Q.value = .5; windG = AC.createGain(); windG.gain.value = 0; white.connect(windF).connect(windG).connect(master);
   bugO = AC.createOscillator(); bugO.frequency.value = 4400; const am = AC.createGain(); am.gain.value = 0; const lfo = AC.createOscillator(); lfo.frequency.value = 23; const lfoG = AC.createGain(); lfoG.gain.value = .5; lfo.connect(lfoG).connect(am.gain); bugG = AC.createGain(); bugG.gain.value = 0; bugO.connect(am).connect(bugG).connect(master); bugO.start(); lfo.start();
+  { const f1 = AC.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 1700; f1.Q.value = .5; fountG = AC.createGain(); fountG.gain.value = 0; white.connect(f1).connect(fountG).connect(master);   // 물줄기 쏴아
+    const f2 = AC.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 480; fountL = AC.createGain(); fountL.gain.value = 0; brown.connect(f2).connect(fountL).connect(master); }   // 강에 떨어지는 낮은 울림
   startGuitar();
 }
 /* 반포 버스킹 기타: 가까이 갈수록 크게 (CC0 음원, public/assets/audio/CREDITS.md) */
@@ -43,6 +46,7 @@ function updateAudio(t, dt) {
   windG.gain.setTargetAtTime(mute * (inTun ? .004 : .015 + gust * .03 + S.speed * .004), now, .6); windF.frequency.setTargetAtTime(420 + gust * 500, now, .8);
   const night = TS.lamp;
   bugG.gain.setTargetAtTime(mute * (inTun ? 0 : night * .006), now, 1.5);
+  if (fountG) { const d = Math.hypot(S.s - BRIDGE_S.banpo, Math.max(0, S.u - shoreU(S.s))), k = clamp(1 - d / 170, 0, 1), sw = .85 + .15 * Math.sin(t * .7); fountG.gain.setTargetAtTime(mute * (inTun ? 0 : .11 * k * k * sw), now, .5); fountL.gain.setTargetAtTime(mute * (inTun ? 0 : .3 * k * k), now, .5); }   // 분수: 반포대교 170m 안
   if (guitarG) { const d = Math.hypot(S.s - GUITAR.s, S.u - GUITAR.u), k = clamp(1 - d / 70, 0, 1); guitarG.gain.setTargetAtTime(mute * (inTun ? 0 : .55 * k * k), now, .4); }   // 기타: 70m 안에서 들림
   if (mute && nearW > .2 && t > AUD.nextSplash) { burst(now, RR(.08, .22), RR(900, 2200), 1.4, .05 * nearW, 'bandpass'); AUD.nextSplash = t + RR(.4, 2.2) / nearW; }
   if (mute && !inTun && night < .5 && t > AUD.nextBird) { const n = Math.floor(RR(1, 4)); for (let i = 0; i < n; i++) chirp(now + i * RR(.12, .2)); AUD.nextBird = t + RR(3, 9); }

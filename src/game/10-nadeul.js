@@ -32,11 +32,11 @@ function buildNadeul(ts, kind) {
       add('flat', lo, ribbonGeo(lo, hi, 1, K(ua), K(ub), K(y), K(y)), null, i % 2 ? C.granite : lin('#d3ccbf'), { jit: .03, ao: 0 });
       add('flat', lo, ribbonGeo(lo, hi, 1, K(ua), K(ua), K(y - .45), K(y)), null, C.granite2, { jit: .02, ao: 0 });
       add('flat', lo, ribbonGeo(lo + .3, hi - .3, 1, K(ua + .05), K(ua + .5), K(y + .03), K(y + .03)), null, C.wood, { jit: .05, ao: 0 });
-      if (i < 4) for (let s = lo + 1.2; s < hi - 1; s += RR(2.6, 4)) STEP_SEATS.push({ s, u: ua + .35, y: y + .03, gy: y - .42, yaw: yawAt(s) + Math.PI / 2, h: .45 });
+      if (i < 4) for (let s = lo + 1.2; s < hi - 1; s += RR(2.6, 4)) STEP_SEATS.push({ s, u: ua + .15, y: y + .03, gy: y - .42, yaw: yawAt(s) + Math.PI / 2, h: .45 });
     }
     for (let s = lo + 1; s < hi - 1; s += RR(2.5, 4)) addBush(s, uL + 5.6, RR(.6, .9), null, 2.25);
     add('flat', lo, ribbonGeo(lo, hi, 1, K(uL + 5.25), K(uL + 5.25), K(2.25), K(H_LEV * .5)), null, C.granite2, { jit: .02, ao: 0 });
-    SITZ.push((s, u) => { if (s <= lo || s >= hi || u <= uL || u >= uL + 5.25) return null; const k = Math.min(4, Math.floor((u - uL) / 1.05)); return { s, u: uL + k * 1.05 + .35, y: .45 * (k + 1) + .03, gy: .45 * k, h: .45, yaw: yawAt(s) + Math.PI / 2 }; });
+    SITZ.push((s, u) => { if (s <= lo || s >= hi || u <= uL || u >= uL + 5.25) return null; const k = Math.min(4, Math.floor((u - uL) / 1.05)); return { s, u: uL + k * 1.05 + .15, y: .45 * (k + 1) + .03, gy: .45 * k, h: .45, yaw: yawAt(s) + Math.PI / 2 }; });
     for (const sx of [lo, hi]) uRib(sx, sx, uL, uL + 5.25, K(0), u => Math.max(.6, _groundY0(sx, u) + .15), C.granite2, { jit: .03, ao: .15 });   // 양 끝 옹벽 (둑에 묻히지 않게)
     STANDS.push({ s0: lo, s1: hi, u0: uL, u1: uL + 5.25 });
     RAISE((s, u) => (s > lo && s < hi && u > uL && u < uL + 5.25) ? .45 * Math.min(5, Math.floor((u - uL) / 1.05) + 1) : null);

@@ -22,6 +22,10 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const code = keyCode(e); keys[code] = false; keys[e.code] = false; if (code === 'KeyF') ITEM.eating = false; if (code === 'MetaLeft' || code === 'MetaRight' || e.key === 'Meta') clearKeys(); });   // ⌘ 누른 채 뗀 키는 keyup이 안 와서
 addEventListener('blur', clearKeys); document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
 const ptrs = new Map(); const stickEl = document.getElementById('stick'), knobEl = document.getElementById('knob');
+/* 앞으로 가기 고정 (자전거 · 인라인, 터치): 조이스틱을 위로 끝까지 올린 채 손을 떼면 계속 앞으로. 조이스틱을 다시 만지면 풀림, 다른 곳을 끌면 시점 돌리기 */
+const CRUISE = { on: false, x: 0, y: 0 };
+function cruiseOn(p) { Object.assign(CRUISE, { on: true, x: p.ox, y: p.oy }); stick.on = false; stick.rx = 0; stick.ry = -.85; stickEl.classList.add('lock'); knobEl.classList.add('lock'); knobEl.style.transform = `translate(${p.ox}px,${p.oy - SR * .8 * .85}px)`; }
+function cruiseOff() { if (!CRUISE.on) return; CRUISE.on = false; stick.rx = stick.ry = 0; for (const el of [stickEl, knobEl]) el.classList.remove('on', 'lock'); }
 /* 감도: 화면 크기에 맞춤. 화면 폭을 한 번 쓸면 약 반 바퀴, 스틱 반경은 짧은 변의 11% (손가락이 조금만 움직여도 충분히) */
 let TOUCH_YAW = .0068, TOUCH_PITCH = .0046, SR = 62;
 const HOLD_MS = 160;   // 이만큼 누르고 있다가 끌면 이동, 바로 쓸면 둘러보기
@@ -44,7 +48,8 @@ canvas.addEventListener('pointerdown', e => { if (DEMO) return;
   startAudio(); goLandscape(); try { canvas.focus({ preventScroll: true }); } catch (_) {} try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   // 걷기: 톡 = 그곳으로 걸어가기, 두 번 톡 = 뛰어가기, 쓸기 = 둘러보기, 꾹 = 먹기
   // 자전거: 화면을 누르고 있으면 앞으로, 누른 채 손가락을 좌우로 옮기면 핸들 (두 번째 손가락으로 쓸면 둘러보기)
-  const bike = !demoAuto() && e.pointerType !== 'mouse' && S.mode !== 'walk' && ![...ptrs.values()].some(p => p.stick);   // 컴퓨터(마우스)는 조이스틱 없음: 끌기 = 시야
+  let bike = !demoAuto() && e.pointerType !== 'mouse' && S.mode !== 'walk' && ![...ptrs.values()].some(p => p.stick);
+  if (bike && CRUISE.on) { if (Math.hypot(e.clientX - CRUISE.x, e.clientY - CRUISE.y) < SR * 1.4) cruiseOff(); else bike = false; }   // 고정 중: 조이스틱을 만지면 다시 조작, 다른 곳은 둘러보기   // 컴퓨터(마우스)는 조이스틱 없음: 끌기 = 시야
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, stick: bike, bike, cand: false, t0: performance.now(), moved: 0, mouse: e.pointerType === 'mouse' });
   if (bike) { stick.on = true; stick.rx = 0; stick.ry = 0; S.target = null; stickEl.style.transform = knobEl.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; stickEl.classList.add('on'); knobEl.classList.add('on'); }   // 자전거: 누른 자리에 작은 조이스틱
   pinch = 0; e.preventDefault();
@@ -67,7 +72,7 @@ canvas.addEventListener('pointermove', e => { if (DEMO) return;
 });
 const endP = e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
-  if (p.stick) { stick.on = false; stick.rx = stick.ry = 0; stickEl.classList.remove('on'); knobEl.classList.remove('on'); }
+  if (p.stick) { if (S.mode !== 'walk' && stick.ry < -.9 && Math.abs(stick.rx) < .4 && e.type !== 'blur') cruiseOn(p); else { stick.on = false; stick.rx = stick.ry = 0; stickEl.classList.remove('on'); knobEl.classList.remove('on'); } }
   else if (e.type === 'pointerup' && e.pointerType !== 'mouse' && p.moved < 12 && performance.now() - p.t0 < 300 && !p.ate && S.mode === 'walk') { const now = performance.now(), dbl = now - lastTap < 340; lastTap = dbl ? 0 : now; tapMove(e.clientX, e.clientY, dbl); }   // 톡 = 걸어가기, 두 번 톡 = 뛰어가기
   if (p.ate) ITEM.eating = false;
   ptrs.delete(e.pointerId); pinch = 0;
@@ -133,9 +138,10 @@ function sitZone() { if (S.sit || S.air || S.mode !== 'walk') return null; for (
 function nearestBubble() {
   if (S.sit) return null;   // 앉아 있을 땐 다른 땅을 톡 하면 일어나서 그리로
   if (S.mode === 'bike') return null;
-  if (S.mode === 'skate') { const k = nearSkate(); return k ? { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: [{ label: '스케이트 반납', fn: () => setMode('walk') }] } : null; }   // 아무 대여소에서나 반납
+  if (S.mode === 'skate') { const k = nearSkate(); return k ? { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: [{ label: '인라인 반납', fn: () => { setMode('walk'); clearSkatePark(); } }] } : null; }   // 아무 대여소에서나 반납
   { const k = nearSkate(), st = STATIONS.find(x => Math.hypot(S.s - x.s, S.u - x.u) < 5.5);
-    if (k && (!st || Math.hypot(S.s - k.s, S.u - k.u) < Math.hypot(S.s - st.s, S.u - st.u))) return { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: [{ label: '스케이트 빌리기', fn: () => { dropItem(); setMode('skate'); } }] }; }
+    if (k && (!st || Math.hypot(S.s - k.s, S.u - k.u) < Math.hypot(S.s - st.s, S.u - st.u))) return { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: SKATE_COLS.map(([c, n]) => ({ label: `<em class="dot" style="background:${c}"></em>${n}`, fn: () => rentSkate(c) })) }; }   // 빌릴 때 색 고르기
+  if (SKP.on && Math.hypot(S.s - SKP.s, S.u - SKP.u) < 3.5) return { at: P(SKP.s, SKP.u, walkY(SKP.s, SKP.u) + 1.3), opts: [{ label: '인라인 타기', fn: skateOn }] };
   if (PARK.on && Math.hypot(S.s - PARK.s, S.u - PARK.u) < 4.5) return { at: P(PARK.s, PARK.u, walkY(PARK.s, PARK.u) + 1.5), opts: [{ label: '타기', fn: () => getOn(true) }] };
   for (const st of STATIONS) if (Math.hypot(S.s - st.s, S.u - st.u) < 5.5) return { at: P(st.s, st.u, walkY(st.s, st.u) + 1.9), opts: [{ label: '따릉이 타기', fn: () => getOn(false) }] };
   const n = seatsNear(4.6)[0]; if (n && !S.air) return { at: P(n[1].s, n[1].u, n[1].y + .95), opts: [{ label: n[1].lie ? '눕기' : '앉기', fn: () => sitOn(n[1]) }] };
@@ -144,10 +150,23 @@ function nearestBubble() {
 function bottomOpts() {
   const o = [];
   if (S.mode === 'bike' && S.speed < 1.2) o.push({ label: '내리기', fn: getOff });
+  if (S.mode === 'skate' && S.speed < 1.2) o.push({ label: '내리기', fn: skateOff });
   if (ITEM.kind) { if (ITEM.hint > 0) o.push({ label: MOBILE ? '화면을 꾹 누르고 있으면 먹어요' : 'F를 누르고 있으면 먹어요', fn: () => {} }); if (BINS.some(b => Math.hypot(S.s - b.s, S.u - b.u) < 3.5)) o.push({ label: '버리기', fn: dropItem }); }
   const z = sitZone(); if (z) o.push({ label: '앉기', fn: () => sitOn(z) });
   return o;
 }
+/* 인라인: 빌릴 때 색 고르기, 아무 데서나 벗어 두기(그 자리에 놓임) · 다시 타기 */
+const SKATE_COLS = [['#e9634e', '빨강'], ['#8fd0bf', '민트'], ['#3e78b8', '파랑'], ['#f2c14e', '노랑'], ['#2f3338', '검정']];
+const SKP = { on: false, s: 0, u: 0, g: null }, _skg = {};
+function applySkateColor() { const c = S.skateCol || '#e9634e', g = _skg[c] || (_skg[c] = skateGeo(c)); if (me) me.skates.forEach(m => { m.geometry = g; }); }
+function clearSkatePark() { if (SKP.g) { scene.remove(SKP.g); SKP.g = null; } SKP.on = false; }
+function rentSkate(c) { dropItem(); clearSkatePark(); S.skateCol = c; applySkateColor(); setMode('skate'); }
+function skateOff() { if (S.mode !== 'skate') return; setMode('walk'); clearSkatePark();
+  const g = new THREE.Group(), col = lin(S.skateCol || '#e9634e');
+  for (const dz of [-.08, .08]) { const m = new THREE.Mesh(inlineGeo(col), propMat); m.position.set(0, 0, dz); m.castShadow = true; g.add(m); }
+  const vx = Math.cos(S.heading), vz = -Math.sin(S.heading), t = tangent(S.s), ps = S.s + (vx * t[0] + vz * t[1]) * .5, pu = S.u + (-vx * t[1] + vz * t[0]) * .5;
+  P(ps, pu, walkY(ps, pu), g.position); g.rotation.y = S.heading; scene.add(g); Object.assign(SKP, { on: true, s: ps, u: pu, g }); }
+function skateOn() { if (!SKP.on) return; dropItem(); clearSkatePark(); applySkateColor(); setMode('skate'); }
 const nearSkate = () => SKATE_SPOTS.find(k => Math.hypot(S.s - k.s, S.u - k.u) < 4.5);
 /* 따릉이 벨 (모바일): 자전거 탈 때만 왼쪽 아래에. 캔버스 밖 버튼이라 조이스틱 손가락과 따로 눌려요 */
 const bellBtn = document.getElementById('bellBtn');

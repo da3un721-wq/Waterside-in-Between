@@ -45,3 +45,9 @@ body.demo #shop .tip{position:relative;counter-increment:k}body.demo #shop .tip:
 #bellBtn:active{background:rgba(16,22,32,.62)}
 #bellBtn.ring svg{animation:ring .45s ease}
 @keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(15deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+
+/* 인라인 색 고르기 점 */
+.tip em.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:5px;vertical-align:-2px;box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
+/* 앞으로 가기 고정 중인 조이스틱 */
+.stick.lock{border-color:rgba(150,230,170,.95);background:rgba(120,220,150,.18)}
+.knob.lock{background:rgba(170,240,190,.95)}

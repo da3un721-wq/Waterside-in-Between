@@ -5,8 +5,8 @@ const CHAR = {};
 const propMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .7 });
 const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const blobMat = new THREE.MeshBasicMaterial({ map: texBlob, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
-function skateGeo() {
-  return THREE.BufferGeometryUtils.mergeBufferGeometries([vcol(new THREE.BoxGeometry(.17, .05, .34).translate(0, 0, .04), lin('#e9634e')), vcol(new THREE.BoxGeometry(.05, .04, .32).translate(0, -.04, .04), C.dark),
+function skateGeo(col) {
+  return THREE.BufferGeometryUtils.mergeBufferGeometries([vcol(new THREE.BoxGeometry(.17, .05, .34).translate(0, 0, .04), lin(col || '#e9634e')), vcol(new THREE.BoxGeometry(.05, .04, .32).translate(0, -.04, .04), C.dark),
     ...[-.1, -.02, .06, .14].map(z => vcol(new THREE.CylinderGeometry(.035, .035, .045, 8).rotateZ(Math.PI / 2).translate(0, -.065, z), lin('#f2f2f2')))]);
 }
 const SKATE = skateGeo();

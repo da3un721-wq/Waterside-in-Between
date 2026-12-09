@@ -16,7 +16,7 @@ const gl2 = renderer.capabilities.isWebGL2;
 const half = gl2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
 const rtOpts = { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat };
 let rt;
-if (gl2 && half && !MOBILE && THREE.WebGLMultisampleRenderTarget) { rt = new THREE.WebGLMultisampleRenderTarget(4, 4, rtOpts); rt.samples = 4; }
+if (gl2 && THREE.WebGLMultisampleRenderTarget && (half || MOBILE)) { rt = new THREE.WebGLMultisampleRenderTarget(4, 4, rtOpts); rt.samples = Q.msaa || 4; }   // 가장자리 계단 현상 줄이기 (폰도)
 else rt = new THREE.WebGLRenderTarget(4, 4, rtOpts);
 const composer = new THREE.EffectComposer(renderer, rt);
 composer.setPixelRatio(Q.dpr);
