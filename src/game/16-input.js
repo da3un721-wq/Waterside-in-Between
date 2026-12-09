@@ -22,10 +22,6 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const code = keyCode(e); keys[code] = false; keys[e.code] = false; if (code === 'KeyF') ITEM.eating = false; if (code === 'MetaLeft' || code === 'MetaRight' || e.key === 'Meta') clearKeys(); });   // ⌘ 누른 채 뗀 키는 keyup이 안 와서
 addEventListener('blur', clearKeys); document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
 const ptrs = new Map(); const stickEl = document.getElementById('stick'), knobEl = document.getElementById('knob');
-/* 앞으로 가기 고정 (자전거 · 인라인, 터치): 조이스틱을 위로 끝까지 올린 채 손을 떼면 계속 앞으로. 조이스틱을 다시 만지면 풀림, 다른 곳을 끌면 시점 돌리기 */
-const CRUISE = { on: false, x: 0, y: 0 };
-function cruiseOn(p) { Object.assign(CRUISE, { on: true, x: p.ox, y: p.oy }); stick.on = false; stick.rx = 0; stick.ry = -.85; stickEl.classList.add('lock'); knobEl.classList.add('lock'); knobEl.style.transform = `translate(${p.ox}px,${p.oy - SR * .8 * .85}px)`; }
-function cruiseOff() { if (!CRUISE.on) return; CRUISE.on = false; stick.rx = stick.ry = 0; for (const el of [stickEl, knobEl]) el.classList.remove('on', 'lock'); }
 /* 감도: 화면 크기에 맞춤. 화면 폭을 한 번 쓸면 약 반 바퀴, 스틱 반경은 짧은 변의 11% (손가락이 조금만 움직여도 충분히) */
 let TOUCH_YAW = .0068, TOUCH_PITCH = .0046, SR = 62;
 const HOLD_MS = 160;   // 이만큼 누르고 있다가 끌면 이동, 바로 쓸면 둘러보기
@@ -48,8 +44,7 @@ canvas.addEventListener('pointerdown', e => { if (DEMO) return;
   startAudio(); goLandscape(); try { canvas.focus({ preventScroll: true }); } catch (_) {} try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   // 걷기: 톡 = 그곳으로 걸어가기, 두 번 톡 = 뛰어가기, 쓸기 = 둘러보기, 꾹 = 먹기
   // 자전거: 화면을 누르고 있으면 앞으로, 누른 채 손가락을 좌우로 옮기면 핸들 (두 번째 손가락으로 쓸면 둘러보기)
-  let bike = !demoAuto() && e.pointerType !== 'mouse' && S.mode !== 'walk' && ![...ptrs.values()].some(p => p.stick);
-  if (bike && CRUISE.on) { if (Math.hypot(e.clientX - CRUISE.x, e.clientY - CRUISE.y) < SR * 1.4) cruiseOff(); else bike = false; }   // 고정 중: 조이스틱을 만지면 다시 조작, 다른 곳은 둘러보기   // 컴퓨터(마우스)는 조이스틱 없음: 끌기 = 시야
+  const bike = !demoAuto() && e.pointerType !== 'mouse' && S.mode !== 'walk' && ![...ptrs.values()].some(p => p.stick);   // 컴퓨터(마우스)는 조이스틱 없음: 끌기 = 시야
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, stick: bike, bike, cand: false, t0: performance.now(), moved: 0, mouse: e.pointerType === 'mouse' });
   if (bike) { stick.on = true; stick.rx = 0; stick.ry = 0; S.target = null; stickEl.style.transform = knobEl.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; stickEl.classList.add('on'); knobEl.classList.add('on'); }   // 자전거: 누른 자리에 작은 조이스틱
   pinch = 0; e.preventDefault();
@@ -72,7 +67,7 @@ canvas.addEventListener('pointermove', e => { if (DEMO) return;
 });
 const endP = e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
-  if (p.stick) { if (S.mode !== 'walk' && stick.ry < -.9 && Math.abs(stick.rx) < .4 && e.type !== 'blur') cruiseOn(p); else { stick.on = false; stick.rx = stick.ry = 0; stickEl.classList.remove('on'); knobEl.classList.remove('on'); } }
+  if (p.stick) { stick.on = false; stick.rx = stick.ry = 0; stickEl.classList.remove('on'); knobEl.classList.remove('on'); }
   else if (e.type === 'pointerup' && e.pointerType !== 'mouse' && p.moved < 12 && performance.now() - p.t0 < 300 && !p.ate && S.mode === 'walk') { const now = performance.now(), dbl = now - lastTap < 340; lastTap = dbl ? 0 : now; tapMove(e.clientX, e.clientY, dbl); }   // 톡 = 걸어가기, 두 번 톡 = 뛰어가기
   if (p.ate) ITEM.eating = false;
   ptrs.delete(e.pointerId); pinch = 0;

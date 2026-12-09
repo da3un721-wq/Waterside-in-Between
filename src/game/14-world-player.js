@@ -112,7 +112,7 @@ function collide(s, u) {
   return [s, u];
 }
 /* sit / lie */
-function sitOn(st) { cruiseOff(); if (S.mode === 'bike') setMode('walk'); S.sit = st; S.speed = 0; S.air = false; S.s = st.s; S.u = st.u; S.heading = st.yaw; }
+function sitOn(st) { if (S.mode === 'bike') setMode('walk'); S.sit = st; S.speed = 0; S.air = false; S.s = st.s; S.u = st.u; S.heading = st.yaw; }
 function standUp() {
   const st = S.sit; S.sit = null; if (!st) return;
   const vx = Math.sin(st.yaw), vz = Math.cos(st.yaw), t = tangent(st.s);
@@ -184,7 +184,7 @@ function startTP() { TP.on = true; TP.t0 = performance.now(); TP.moved = false; 
 function spawnPlace() { S.s = START_N + .3; S.u = SPAWN.u0 + 9; S.y = TUN.cityY; S.speed = 0; S.sit = null; S.air = false; if (S.mode !== 'walk') setMode('walk'); S.heading = headingToward(S.s, S.u, S.s, S.u - 5); camYaw = S.heading; camPitch = .26; S.snap = true; }
 function updateTP(dt) { if (!TP.on) return; TP.t = (performance.now() - TP.t0) / 1000; if (TP.t > .9 && !TP.moved) { spawnPlace(); TP.moved = true; } if (TP.t > 1.3) fadeEl.classList.remove('on'); if (TP.t > 2.4) TP.on = false; }
 function jump() { if (S.sit) { standUp(); return; } if (S.air) return; S.air = true; S.vy = S.mode === 'bike' ? 4.2 : 6.0; }
-function setMode(m) { if (S.mode === m) return; cruiseOff(); S.mode = m; S.speed = Math.min(S.speed, MODES[m].max); if (m === 'bike') bell(); }
+function setMode(m) { if (S.mode === m) return; S.mode = m; S.speed = Math.min(S.speed, MODES[m].max); if (m === 'bike') bell(); }
 /* seats you can sit on: the nearest ones glow softly; clicking near one sits you there */
 const _sp = V3();
 function seatsNear(r) { const o = []; for (const st of SEATS) { if (st.busy) continue; const d = Math.hypot(st.s - S.s, st.u - S.u); if (d < r) o.push([d, st]); } return o.sort((a, b) => a[0] - b[0]); }
