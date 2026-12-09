@@ -88,7 +88,7 @@ function makeShopIcons() {   // 작은 화면 밖 렌더러로 물건을 3D로 �
   try { const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(128, 128); r.setPixelRatio(1); r.outputEncoding = THREE.sRGBEncoding;
     const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(2, 3, 2.5); sc.add(dl);
     const cam = new THREE.PerspectiveCamera(30, 1, .01, 10);
-    for (const btn of shopEl.querySelectorAll('button')) { const m = itemMesh(btn.dataset.k); m.position.set(0, 0, 0); m.rotation.set(.35, -.6, 0); m.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(m), c = bx.getCenter(V3()), sz = bx.getSize(V3()).length();
+    for (const btn of [...shopEl.querySelectorAll('button'), ...skEl.querySelectorAll('button')]) { const m = btn.dataset.c ? skateIcon(btn.dataset.c) : itemMesh(btn.dataset.k); m.position.set(0, 0, 0); m.rotation.set(.35, -.6, 0); m.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(m), c = bx.getCenter(V3()), sz = bx.getSize(V3()).length();
       sc.add(m); cam.position.set(c.x, c.y + sz * .2, c.z + sz * 1.35); cam.lookAt(c); r.render(sc, cam); btn.style.backgroundImage = `url(${r.domElement.toDataURL()})`; sc.remove(m); }
     r.dispose(); r.forceContextLoss && r.forceContextLoss(); } catch (e) { shopEl.querySelectorAll('button').forEach(b => b.textContent = b.dataset.k); }
 }
@@ -135,7 +135,7 @@ function nearestBubble() {
   if (S.mode === 'bike') return null;
   if (S.mode === 'skate') { const k = nearSkate(); return k ? { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: [{ label: '인라인 반납', fn: () => { setMode('walk'); clearSkatePark(); } }] } : null; }   // 아무 대여소에서나 반납
   { const k = nearSkate(), st = STATIONS.find(x => Math.hypot(S.s - x.s, S.u - x.u) < 5.5);
-    if (k && (!st || Math.hypot(S.s - k.s, S.u - k.u) < Math.hypot(S.s - st.s, S.u - st.u))) return { at: P(k.s, k.u, walkY(k.s, k.u) + 1.9), opts: SKATE_COLS.map(([c, n]) => ({ label: `<em class="dot" style="background:${c}"></em>${n}`, fn: () => rentSkate(c) })) }; }   // 빌릴 때 색 고르기
+    if (k && (!st || Math.hypot(S.s - k.s, S.u - k.u) < Math.hypot(S.s - st.s, S.u - st.u))) return null; }   // 인라인 부스 앞: 말풍선 대신 색별 인라인 아이콘 (skshop)
   if (SKP.on && Math.hypot(S.s - SKP.s, S.u - SKP.u) < 3.5) return { at: P(SKP.s, SKP.u, walkY(SKP.s, SKP.u) + 1.3), opts: [{ label: '인라인 타기', fn: skateOn }] };
   if (PARK.on && Math.hypot(S.s - PARK.s, S.u - PARK.u) < 4.5) return { at: P(PARK.s, PARK.u, walkY(PARK.s, PARK.u) + 1.5), opts: [{ label: '타기', fn: () => getOn(true) }] };
   for (const st of STATIONS) if (Math.hypot(S.s - st.s, S.u - st.u) < 5.5) return { at: P(st.s, st.u, walkY(st.s, st.u) + 1.9), opts: [{ label: '따릉이 타기', fn: () => getOn(false) }] };
@@ -153,6 +153,10 @@ function bottomOpts() {
 /* 인라인: 빌릴 때 색 고르기, 아무 데서나 벗어 두기(그 자리에 놓임) · 다시 타기 */
 const SKATE_COLS = [['#e9634e', '빨강'], ['#8fd0bf', '민트'], ['#3e78b8', '파랑'], ['#f2c14e', '노랑'], ['#2f3338', '검정']];
 const SKP = { on: false, s: 0, u: 0, g: null }, _skg = {};
+const skEl = document.getElementById('skshop');   // 인라인 부스 앞에 뜨는 색별 인라인 아이콘 (편의점처럼)
+skEl.innerHTML = SKATE_COLS.map(([c, n]) => `<button class="tip on" data-c="${c}" aria-label="${n} 인라인 빌리기"></button>`).join('');
+skEl.addEventListener('pointerdown', e => { if (!skEl.classList.contains('on')) return; const b = e.target.closest('button'); e.preventDefault(); e.stopPropagation(); if (b) { startAudio(); rentSkate(b.dataset.c); bell2(); } });
+function skateIcon(c) { const g = new THREE.Group(); for (const dz of [-.075, .075]) { const m = new THREE.Mesh(inlineGeo(lin(c)), propMat); m.position.z = dz; g.add(m); } g.rotation.y = .5; return g; }
 function applySkateColor() { const c = S.skateCol || '#e9634e', g = _skg[c] || (_skg[c] = skateGeo(c)); if (me) me.skates.forEach(m => { m.geometry = g; }); }
 function clearSkatePark() { if (SKP.g) { scene.remove(SKP.g); SKP.g = null; } SKP.on = false; }
 function rentSkate(c) { dropItem(); clearSkatePark(); S.skateCol = c; applySkateColor(); setMode('skate'); }
@@ -179,6 +183,7 @@ function updateAction(dt) {
   if (BUB) { _bv.copy(BUB.at).project(camera); const vis = _bv.z < 1 && Math.abs(_bv.x) < 1.1 && Math.abs(_bv.y) < 1.1; bubEl.style.left = ((_bv.x * .5 + .5) * innerWidth).toFixed(1) + 'px'; bubEl.style.top = ((-_bv.y * .5 + .5) * innerHeight).toFixed(1) + 'px'; bubEl.classList.toggle('on', vis); } else bubEl.classList.remove('on');
   actBtn.classList.toggle('on', BOT.length > 0);
   bellBtn.classList.toggle('on', MOBILE && S.mode === 'bike');
+  skEl.classList.toggle('on', S.mode === 'walk' && !S.sit && !!nearSkate());
   const nearShop = S.mode === 'walk' && !S.sit && SHOPS.some(sh => Math.hypot(S.s - sh.s, S.u - sh.u) < 11); shopEl.classList.toggle('on', nearShop);
 }
 for (const [el, src] of [[bubEl, () => BUB && BUB.opts], [actBtn, () => BOT]]) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); startAudio(); const b = e.target.closest('b'), list = src(); if (!list || !list.length) return; const o = list[b ? +b.dataset.i : 0]; if (o) o.fn(); });
