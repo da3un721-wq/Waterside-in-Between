@@ -97,13 +97,15 @@ function geos(sp) {
 .sort((a, b) => b[1] - a[1]).slice(0, 3), tot = w.reduce((s, x) => s + x[1], 0);
     w.forEach((x, k) => { SI[i * 4 + k] = x[0]; SW[i * 4 + k] = x[1] / tot; }); }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  const cr = J.legL[1], OS = new Float32Array(n); for (let i = 0; i < n; i++) { const y = p.getY(i), l = d.l[i]; OS[i] = (l === 1 && y < cr + .1) || ((l === 4 || l === 5) && y > cr - .09) ? 0 : 1; }   // 사타구니 · 엉덩이 접히는 곳은 외곽선을 빼서 검은 판이 안 보이게
+  g.setAttribute('oscale', new THREE.BufferAttribute(OS, 1));
   return GEO[sp] = [{ g }];
 }
 
 /* ---------- 캐릭터 조립 ---------- */
 const OUT = { value: .004 };
-const outMat = new THREE.MeshBasicMaterial({ color: lin(LINE), side: THREE.BackSide, skinning: true });
-outMat.onBeforeCompile = sh => { sh.uniforms.uOut = OUT; sh.vertexShader = 'uniform float uOut;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOut;'); };
+const outMat = new THREE.MeshBasicMaterial({ color: lin(LINE), side: THREE.BackSide, skinning: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3, depthFunc: THREE.LessDepth });   // 외곽선은 몸보다 뒤에: 접힌 곳에서 검은 판이 앞으로 튀어나오지 않게
+outMat.onBeforeCompile = sh => { sh.uniforms.uOut = OUT; sh.vertexShader = 'uniform float uOut;\nattribute float oscale;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOut * oscale;'); };
 const MATS = { body: new THREE.MeshStandardMaterial({ color: lin(COL), flatShading: true, roughness: .92, metalness: 0, skinning: true, side: THREE.DoubleSide }) };   // 접히는 안쪽 면도 살색으로 (검은 틈 안 보이게)
 let WIRE = false; const wireMat = new THREE.MeshBasicMaterial({ color: lin('#6b6158'), wireframe: true, skinning: true, transparent: true, opacity: .45 });
 function makeChar(sp) {
@@ -113,7 +115,7 @@ function makeChar(sp) {
   const holder = new THREE.Group(); holder.add(bones[0]); root.add(holder); root.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones);
   const meshes = []; let body = null;
   for (const p of L) { const m = new THREE.SkinnedMesh(p.g, MATS.body), o = new THREE.SkinnedMesh(p.g, outMat), w = new THREE.SkinnedMesh(p.g, wireMat);
-    for (const x of [m, o, w]) { x.frustumCulled = false; x.bind(skel, new THREE.Matrix4()); root.add(x); } w.visible = WIRE; meshes.push(w); body = body || m; }
+    o.renderOrder = 1; for (const x of [m, o, w]) { x.frustumCulled = false; x.bind(skel, new THREE.Matrix4()); root.add(x); } w.visible = WIRE; meshes.push(w); body = body || m; }
   const B = Object.fromEntries(bones.map(b => [b.name, b]));
   const skates = ['L', 'R'].map(L => { const g = new THREE.Group(), dk = new THREE.MeshStandardMaterial({ color: lin('#2f3338'), flatShading: true, roughness: .7 }), cl = new THREE.MeshStandardMaterial({ color: lin('#e9634e'), flatShading: true, roughness: .7 }), wh = new THREE.MeshStandardMaterial({ color: lin('#f2f2f0'), flatShading: true, roughness: .5 });
     const boot = new THREE.Mesh(new THREE.BoxGeometry(.13, .1, .21), cl); boot.position.set(0, -.02, .03); g.add(boot); const cuff = new THREE.Mesh(new THREE.BoxGeometry(.12, .08, .1), cl); cuff.position.set(0, .05, -.01); g.add(cuff);
@@ -137,7 +139,7 @@ function pose(ch, mode, t) {
   if (mode === 'bike') { const c = t * 5.5;
     B.spine.rotation.x = .24; B.chest.rotation.x = .06; B.head.rotation.x = -.26;
     for (const [L, ph, s] of [['L', 0, -1], ['R', Math.PI, 1]]) { const q = Math.sin(c + ph);
-      B['leg' + L].rotation.x = -1.05 + q * .34; B['shin' + L].rotation.x = 1.05 - q * .4; B['foot' + L].rotation.x = .1 - q * .15;
+      B['leg' + L].rotation.x = -1.32 + q * .34; B['shin' + L].rotation.x = 1.45 - q * .42; B['foot' + L].rotation.x = -.1 - q * .12;   // 무릎을 들고 페달 위에
       B['arm' + L].rotation.x = -.95; B['arm' + L].rotation.z = -s * .18; B['fore' + L].rotation.x = -.3; } }
   if (mode === 'skate') { const c = t * 3.4; ch.root.position.y = .066;   // 바퀴 높이만큼 올림
     B.spine.rotation.x = .3; B.chest.rotation.x = .08; B.head.rotation.x = -.34; B.hips.position.y -= .035; B.hips.rotation.y = Math.sin(c) * .12; B.hips.position.x = Math.sin(c) * .025;
@@ -174,7 +176,7 @@ const ringM = new THREE.MeshBasicMaterial({ color: 0x8b98a8, transparent: true, 
 const ring = new THREE.Mesh(new THREE.RingGeometry(.3, .308, 48).rotateX(-Math.PI / 2), ringM); ring.position.y = .002; sc.add(ring);
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .1, depthWrite: false })); shadow.position.y = .002; sc2.add(shadow);
 let sp = 'human', mode = 'walk', ch1 = null, ch2 = null, bike = null;
-function rebuild() { if (ch1) sc.remove(ch1.root); if (ch2) sc2.remove(ch2.root); ch1 = makeChar(sp); ch2 = makeChar(sp); sc.add(ch1.root); sc2.add(ch2.root); pose(ch1, 'stand', 0); bike = makeBike(ch2); sc2.add(bike.g); setWire(); draw();
+function rebuild() { if (ch1) sc.remove(ch1.root); if (ch2) sc2.remove(ch2.root); if (bike) sc2.remove(bike.g); ch1 = makeChar(sp); ch2 = makeChar(sp); sc.add(ch1.root); sc2.add(ch2.root); pose(ch1, 'stand', 0); bike = makeBike(ch2); sc2.add(bike.g); setWire(); draw();
   const tris = geos(sp).reduce((s, p) => s + p.g.index.count / 3, 0); document.getElementById('tri').textContent = '면 수: 삼각형 ' + tris.toLocaleString() + '개'; }
 function setWire() { for (const c of [ch1, ch2]) if (c) c.wires.forEach(w => w.visible = WIRE); }
 
@@ -201,6 +203,7 @@ new ResizeObserver(draw).observe(sheet);
 const turn = document.getElementById('turn'), R2 = new THREE.WebGLRenderer({ canvas: document.getElementById('cv2'), antialias: true, alpha: true });
 R2.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R2.outputEncoding = THREE.sRGBEncoding; R2.setClearColor(0, 0);
 const cam2 = new THREE.PerspectiveCamera(28, 1, .05, 50); let yaw = .8, drag = null, spin = true, idle = 0;
+window.__lab = { view: (y, m, s) => { yaw = y; spin = false; idle = 1e12; if (m) mode = m; if (s && s !== sp) { sp = s; rebuild(); } } };
 function size2() { const w = turn.clientWidth, h = turn.clientHeight; R2.setSize(w, h, false); cam2.aspect = w / h; cam2.updateProjectionMatrix(); }
 new ResizeObserver(size2).observe(turn);
 turn.addEventListener('pointerdown', e => { drag = e.clientX; spin = false; turn.setPointerCapture(e.pointerId); });
