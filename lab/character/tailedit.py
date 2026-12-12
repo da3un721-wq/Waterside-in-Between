@@ -59,6 +59,16 @@ C=lambda t: np.array([np.interp(t,mids,cen[:,k]) for k in range(3)]).T
 TARGET=0.10   # 고양이 꼬리 길이 (뿌리~끝, 메시를 따라 잰 길이)
 pc=P[vs]; f=TARGET/Lmax; newP[vs]=C(dist*f)+(pc-C(dist))
 print('cat tail length %.3f -> %.3f'%(Lmax,TARGET))
+# 꼬리 끝 둥글게: 끝에서 꼬리 굵기(반지름)만큼 안쪽 중심점을 잡고, 그보다 끝쪽 점들을 그 중심에서 반지름 거리의 반구 위로 옮김
+off=np.linalg.norm(pc-C(dist),axis=1); band=(dist>Lmax*.45)&(dist<Lmax*.8); R=float(np.median(off[band])) if band.any() else .012
+send=TARGET; sv=dist*f
+dirv=C(np.array([Lmax*f]))[0]-C(np.array([max(0,Lmax*f-R*1.5)/f]))[0]   # 끝 방향 (압축된 중심선 기준)
+Cn=lambda t: C(t)    # 새 꼬리의 중심선: 단면을 C(dist*f)로 옮겼으니 새 길이 t의 중심은 C(t)
+cen_tip=Cn(np.array([max(0,send-R)]))[0]
+q=newP[vs]; m=sv>send-R*1.0
+dv=q[m]-cen_tip; n=np.linalg.norm(dv,axis=1,keepdims=True)+1e-9
+q[m]=cen_tip+dv/n*R; newP[vs]=q
+print('tip radius %.4f, tip verts %d'%(R,m.sum()))
 # 노멀 다시 계산
 fn=np.cross(newP[T2[:,1]]-newP[T2[:,0]],newP[T2[:,2]]-newP[T2[:,0]]); N=np.zeros_like(newP)
 for k in range(3): np.add.at(N,T2[:,k],fn)
