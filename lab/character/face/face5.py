@@ -4,14 +4,14 @@ import numpy as np, json
 from scipy import ndimage as nd
 from PIL import Image
 P=json.load(open('face/proj.json')); D=json.load(open('lab/rig.json')); K=4; N=1024
-PINK=(253/255,168/255,191/255)   # #fda8bf
+PINK=(245/255,173/255,151/255)   # #f5ad97 (피치)
 SHIFT_X={'human':.0095}   # 얼굴 앞면 가운데가 x=+.0095라서 이목구비 전체를 그만큼 오른쪽(+x)으로
 SC={'dog':.719/.758}
 EYE_SCALE={'dog':1.1}   # 눈 크기
 BROW_IN={'human':.013}   # 눈썹 간격 좁히기 (한쪽당)
 BROWS={'human':(272,218)}   # 드로잉에서 가까운 쪽 눈썹 위치
 EYE_IN={'human':.018,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
-DY={'cat':.025}                       # 이목구비 아래로
+DY={'cat':.025,'human':.012}                       # 이목구비 아래로
 EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
 out={}
 def zbuf(Q,T,x0,y0,S):
@@ -61,7 +61,6 @@ for n,F in P.items():
     side=sample(O,Xa,Yg,Za,hit&(Za>-9))
     # 눈: 가운데 쪽으로 EYE_IN 만큼 (모델 단위) 옮김
     # 볼터치 색 (사용자 지정 #ffdbdb). 코·입 층(사람 분홍 코)은 그대로
-    bl=(side[...,0]-side[...,2])>.25; side[bl,0],side[bl,1],side[bl,2]=1.,219/255,219/255
     h=N//2
     def inward(L,d):   # 좌우 반쪽을 가운데 쪽으로 d(모델 단위)만큼
         p=int(round(d/S*N)); L[:,h:]=np.roll(L[:,h:],-p,axis=1); L[:,:h]=np.roll(L[:,:h],p,axis=1); return L
