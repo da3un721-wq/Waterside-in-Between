@@ -60,19 +60,48 @@ for k in range(nb):
     m=(dist>=edges[k])&(dist<=edges[k+1]); cen.append(P[vs][m].mean(0) if m.any() else cen[-1])
 cen=np.array(cen); mids=(edges[:-1]+edges[1:])/2
 C=lambda t: np.array([np.interp(t,mids,cen[:,k]) for k in range(3)]).T
-TARGET=0.10   # 고양이 꼬리 길이 (뿌리~끝, 메시를 따라 잰 길이)
-pc=P[vs]; f=TARGET/Lmax; newP[vs]=C(dist*f)+(pc-C(dist))
-print('cat tail length %.3f -> %.3f'%(Lmax,TARGET))
-# 꼬리 끝 둥글게: 끝에서 꼬리 굵기(반지름)만큼 안쪽 중심점을 잡고, 그보다 끝쪽 점들을 그 중심에서 반지름 거리의 반구 위로 옮김
-off=np.linalg.norm(pc-C(dist),axis=1); band=(dist>Lmax*.45)&(dist<Lmax*.8); R=float(np.median(off[band])) if band.any() else .012
-send=TARGET; sv=dist*f
-dirv=C(np.array([Lmax*f]))[0]-C(np.array([max(0,Lmax*f-R*1.5)/f]))[0]   # 끝 방향 (압축된 중심선 기준)
-Cn=lambda t: C(t)    # 새 꼬리의 중심선: 단면을 C(dist*f)로 옮겼으니 새 길이 t의 중심은 C(t)
-cen_tip=Cn(np.array([max(0,send-R)]))[0]
-q=newP[vs]; m=sv>send-R*1.0
-dv=q[m]-cen_tip; n=np.linalg.norm(dv,axis=1,keepdims=True)+1e-9
-q[m]=cen_tip+dv/n*R; newP[vs]=q
-print('tip radius %.4f, tip verts %d'%(R,m.sum()))
+TARGET=0.10   # 고양이 꼬리 길이 (뿌리~끝)
+# 고양이 꼬리를 새로 만듦: 원래 꼬리 중심선의 처음 0.10만 따라가는 매끈한 통 + 둥근 끝 (원래 꼬리 덩어리는 지움)
+pc=P[vs]; off=np.linalg.norm(pc-C(dist),axis=1)
+rad=lambda t: float(np.median(off[np.abs(dist-t)<.02])) if (np.abs(dist-t)<.02).any() else .011
+r0=rad(.02); r1=min(r0,rad(TARGET))*.95
+NS=7; RINGS=8; tc=TARGET-r1                     # 몸통 부분은 tc까지, 그 뒤는 반구
+ts=np.linspace(-.008,tc,RINGS)                   # 뿌리는 몸 안쪽으로 조금 묻음
+def cpt(t):
+    if t>=0: return C(np.array([t]))[0]
+    d=C(np.array([.004]))[0]-C(np.array([0.]))[0]; return C(np.array([0.]))[0]+d/ (np.linalg.norm(d)+1e-9)*t
+Q0=cpt(0.); Q2=cpt(tc); Qm=2*cpt(tc/2)-(Q0+Q2)/2        # 원래 꼬리 흐름을 따르는 부드러운 곡선 하나 (꺾임 없이)
+bez=lambda u: (1-u)**2*Q0+2*(1-u)*u*Qm+u**2*Q2
+d0=Q0-bez(.05); d0/=np.linalg.norm(d0)
+pts=np.array([bez(t/tc) if t>=0 else Q0+d0*(-t) for t in ts])
+tan=np.gradient(pts,axis=0); tan/=np.linalg.norm(tan,axis=1,keepdims=True)
+ref=np.array([1.,0,0]); u=np.cross(tan[0],ref); u/=np.linalg.norm(u); frames=[]
+for k in range(RINGS):                           # 평행 이동 프레임 (꼬리가 비틀리지 않게)
+    u=u-np.dot(u,tan[k])*tan[k]; u/=np.linalg.norm(u); w=np.cross(tan[k],u); frames.append((u.copy(),w))
+NV=[]; NT=[]
+for k in range(RINGS):
+    rr=r0+(r1-r0)*max(0,ts[k])/tc; uu,ww=frames[k]
+    for a in range(NS): ang=a/NS*2*np.pi; NV.append(pts[k]+rr*(np.cos(ang)*uu+np.sin(ang)*ww))
+caps=[.45,.8]                                     # 둥근 끝: 반구 링 2개 + 꼭짓점
+uu,ww=frames[-1]
+for c in caps:
+    th=c*np.pi/2; cc0=pts[-1]+tan[-1]*r1*np.sin(th)
+    for a in range(NS): ang=a/NS*2*np.pi; NV.append(cc0+r1*np.cos(th)*(np.cos(ang)*uu+np.sin(ang)*ww))
+NV.append(pts[-1]+tan[-1]*r1)
+NR=RINGS+len(caps)
+for k in range(NR-1):
+    for a in range(NS):
+        i0=k*NS+a; i1=k*NS+(a+1)%NS; j0=(k+1)*NS+a; j1=(k+1)*NS+(a+1)%NS; NT+= [[i0,j0,i1],[i1,j0,j1]]
+tip=len(NV)-1
+for a in range(NS): NT.append([(NR-1)*NS+a,tip,(NR-1)*NS+(a+1)%NS])
+base=len(newP); newP=np.vstack([newP,np.array(NV)]); NT=np.array(NT)+base
+# 바깥을 향하게 면 방향 맞추기
+cc=newP[NT].mean(1); fnv=np.cross(newP[NT[:,1]]-newP[NT[:,0]],newP[NT[:,2]]-newP[NT[:,0]])
+T2=T[keep&(comp!=tC)]
+probe=newP[NT[0]].mean(0)-pts[0]; 
+if np.dot(fnv[0],probe)<0: NT=NT[:,[0,2,1]]
+T2=np.vstack([T2,NT])
+print('cat tail rebuilt: length %.3f, radius %.4f -> %.4f, rings %d x %d'%(TARGET,r0,r1,NR,NS))
 # 노멀 다시 계산
 fn=np.cross(newP[T2[:,1]]-newP[T2[:,0]],newP[T2[:,2]]-newP[T2[:,0]]); N=np.zeros_like(newP)
 for k in range(3): np.add.at(N,T2[:,k],fn)
