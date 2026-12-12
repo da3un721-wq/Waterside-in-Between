@@ -4,6 +4,8 @@ import numpy as np, json
 from scipy import ndimage as nd
 from PIL import Image
 P=json.load(open('face/proj.json')); D=json.load(open('lab/rig.json')); K=4; N=1024
+EYE_IN={'human':.008,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
+DY={'cat':.025}                       # 이목구비 아래로
 EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
 out={}
 def zbuf(Q,T,x0,y0,S):
@@ -36,16 +38,41 @@ for n,F in P.items():
     for i,sl in enumerate(nd.find_objects(lab),1):
         ys,xs=np.where(lab[sl]==i); ox=F['x0']+(xs+sl[1].start).mean()/K; oy=F['y0']+(ys+sl[0].start).mean()/K
         if xl+8<ox<xr-8 and oy>ye+4: cen[i]=True
-    cm=cen[lab]; C=A*cm[...,None]; O=A*(~cm)[...,None]
+    # 가까운 쪽 눈 덩어리, 수염(가로로 긴 잉크) 덩어리 따로
+    ink=(A[...,3]>.15)&(A[...,:3].sum(-1)<.9); li,ni=nd.label(ink)   # 검정 잉크만 (볼터치와 붙어 있어도 분리)
+    eye=np.zeros(ni+1,bool); wh=np.zeros(ni+1,bool)
+    for i,sl in enumerate(nd.find_objects(li),1):
+        ys,xs=np.where(li[sl]==i); ox=F['x0']+(xs+sl[1].start).mean()/K; oy=F['y0']+(ys+sl[0].start).mean()/K
+        if abs(ox-xr)<12 and abs(oy-ye)<10: eye[i]=True
+        Pp=np.stack([xs,ys],1).astype(float); Pp-=Pp.mean(0); ev=np.linalg.eigvalsh(np.cov(Pp.T)+1e-6*np.eye(2))
+        if n=='cat' and abs(ox-(xl+xr)/2)>25 and np.sqrt(ev[1]/ev[0])>4 and len(xs)>20*K: wh[i]=True
+    cm=cen[lab]; em=eye[li]&~cm; wm=wh[li]&~cm; C=A*cm[...,None]; Ey=A*em[...,None]; Wh=A*wm[...,None]; O=A*(~(cm|em|wm))[...,None]
     # 앞쪽 반(x>0)의 표면점을 양쪽에 씀
     Xa=np.abs(Xg); ia=np.clip(((Xa-x0)/S*N).astype(int),0,N-1); Za=Z[np.arange(N)[:,None],ia]
     side=sample(O,Xa,Yg,Za,hit&(Za>-9))
+    # 눈: 가운데 쪽으로 EYE_IN 만큼 (모델 단위) 옮김
+    dxp=int(round(EYE_IN.get(n,0)/S*N)); sideE=sample(Ey,Xa,Yg,Za,hit&(Za>-9)); h=N//2
+    sideE[:,h:]=np.roll(sideE[:,h:],-dxp,axis=1); sideE[:,:h]=np.roll(sideE[:,:h],dxp,axis=1)
+    side=sideE+side*(1-sideE[...,3:])
+    # 수염(고양이): 그리지 않고 선분으로 뽑아서 입체로 만듦 (오른쪽 반만, 왼쪽은 거울)
+    whis=[]
+    if n=='cat':
+        Wf=sample(Wh,Xg,Yg,Z,hit)[...,3]*(Xg>0); lw,nw=nd.label(Wf>.3)
+        for i in range(1,nw+1):
+            ys,xs=np.where(lw==i)
+            if len(xs)<30: continue
+            Pp=np.stack([x0+(xs+.5)/N*S,y0-(ys+.5)/N*S],1); mu=Pp.mean(0); U_,S_,Vt=np.linalg.svd(Pp-mu); dv=Vt[0]; pr=(Pp-mu)@dv
+            a_=mu+dv*pr.min(); b_=mu+dv*pr.max()
+            if a_[0]>b_[0]: a_,b_=b_,a_
+            j=int((y0-a_[1])/S*N); k=int((a_[0]-x0)/S*N); whis.append([float(a_[0]),float(a_[1]-DY.get(n,0)),float(Z[j,k]),float(b_[0]),float(b_[1]-DY.get(n,0))])
     mid0=sample(C,Xg,Yg,Z,hit)
     w=mid0[...,3]; xc=(w*Xg).sum()/max(w.sum(),1e-6)   # 코·입이 실제로 놓인 x → 0으로 옮김
     sh=int(round(xc/S*N)); mid=np.roll(mid0,-sh,axis=1)
     a=mid[...,3]+side[...,3]*(1-mid[...,3])
     rgb=(mid[...,:3]*mid[...,3:]+side[...,:3]*side[...,3:]*(1-mid[...,3:]))/np.maximum(a,1e-4)[...,None]
-    Image.fromarray(np.dstack([rgb*255,a*255]).clip(0,255).astype(np.uint8),'RGBA').save(f'face/{n}_front.png')
-    out[n]=dict(x0=x0,y0=y0,S=S)
+    img=np.dstack([rgb*255,a*255]); dyp=int(round(DY.get(n,0)/S*N))
+    if dyp: img=np.roll(img,dyp,axis=0); img[:dyp]=0   # 이목구비 전체를 아래로
+    Image.fromarray(img.clip(0,255).astype(np.uint8),'RGBA').save(f'face/{n}_front.png')
+    out[n]=dict(x0=x0,y0=y0,S=S,whis=whis)
     print(n,'코·입 x %.4f → 0'%xc,'th %.1f'%F['th'])
 json.dump(out,open('face/front.json','w'))
