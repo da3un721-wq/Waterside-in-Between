@@ -15,7 +15,9 @@ for name,v in o.items():
     z0=float(np.median(Q[(~tail)&(Q[:,1]>.35)&(Q[:,1]<.6)&(np.abs(Q[:,0])<.08)][:,2]))
     J={'hips':[0,cro+.06,z0],'spine':[0,.47,z0],'chest':[0,.6,z0],'neck':[0,.715,z0],'head':[0,chin,z0],'headEnd':[0,1.3,z0]}
     for s,L in [(-1,'L'),(1,'R')]:
-        J['arm'+L]=[s*.075,armY,armZ]; J['fore'+L]=[s*.235,armY,armZ];
+        J['arm'+L]=[s*.075,armY+.035,armZ];
+        # 어깨 관절을 조금 위로
+        J['fore'+L]=[s*.235,armY,armZ];
         J['hand'+L]=[s*.375,armY,armZ]; J['handEnd'+L]=[s*float(np.abs(Q[:,0]).max()),armY,armZ]
         J['leg'+L]=[s*lx,cro+.03,lz]; J['shin'+L]=[s*lx,.17,lz]; J['foot'+L]=[s*lx,.055,lz]; J['toe'+L]=[s*lx,.015,toeZ]
     if tail.any():
