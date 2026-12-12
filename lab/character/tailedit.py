@@ -29,6 +29,10 @@ print('human tail root',rootpt(vH).round(3),'dog tail root',rootpt(vD).round(3))
 # 1) 강아지: 원래 꼬리를 지우고 사람 꼬리를 강아지 꼬리 뿌리 자리로 옮겨 붙임
 shift=rootpt(vD)-rootpt(vH)
 keep=(comp!=tD)
+# 발 밑 받침대(얇은 원판) 빼기: 높이 0.03 아래에만 있고 폭이 넓은 덩어리
+for r in np.unique(comp):
+    q=P[np.unique(T[comp==r].ravel())]
+    if q[:,1].max()<.03 and np.ptp(q[:,0])>.15: keep&=(comp!=r); print('remove base', r)
 newP=P.copy(); newP[vH]=P[vH]+shift         # 사람 꼬리 점을 강아지 쪽으로 (사람에게서는 사라짐)
 T2=T[keep]
 # 2) 고양이 꼬리 절반: 뿌리에서 메시를 따라 잰 거리 t로 중심선을 만들고, 각 단면을 t/2 위치로 당김 (굵기 · 끝 모양 유지)
