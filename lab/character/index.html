@@ -93,7 +93,8 @@ function geos(sp) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setIndex(d.i); g.computeVertexNormals();
   const p = g.attributes.position, n = p.count, SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { const q = [p.getX(i), p.getY(i), p.getZ(i)];
-    const w = CAND[d.l[i]].map(b => [BI[b], 1 / Math.pow(segD(q, J[b], J[BONES[BI[b]][2]]) + .02, 4)]).sort((a, b) => b[1] - a[1]).slice(0, 3), tot = w.reduce((s, x) => s + x[1], 0);
+    const w = CAND[d.l[i]].map(b => [BI[b], 1 / Math.pow(segD(q, J[b], J[BONES[BI[b]][2]]) + .045, 3)])   // 관절 근처를 넓게 나눠 받아서 접힘을 줄임
+.sort((a, b) => b[1] - a[1]).slice(0, 3), tot = w.reduce((s, x) => s + x[1], 0);
     w.forEach((x, k) => { SI[i * 4 + k] = x[0]; SW[i * 4 + k] = x[1] / tot; }); }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
   return GEO[sp] = [{ g }];
@@ -103,23 +104,23 @@ function geos(sp) {
 const OUT = { value: .004 };
 const outMat = new THREE.MeshBasicMaterial({ color: lin(LINE), side: THREE.BackSide, skinning: true });
 outMat.onBeforeCompile = sh => { sh.uniforms.uOut = OUT; sh.vertexShader = 'uniform float uOut;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOut;'); };
-const MATS = { body: new THREE.MeshStandardMaterial({ color: lin(COL), flatShading: true, roughness: .92, metalness: 0, skinning: true }) };
+const MATS = { body: new THREE.MeshStandardMaterial({ color: lin(COL), flatShading: true, roughness: .92, metalness: 0, skinning: true, side: THREE.DoubleSide }) };   // 접히는 안쪽 면도 살색으로 (검은 틈 안 보이게)
 let WIRE = false; const wireMat = new THREE.MeshBasicMaterial({ color: lin('#6b6158'), wireframe: true, skinning: true, transparent: true, opacity: .45 });
 function makeChar(sp) {
   const root = new THREE.Group(), L = geos(sp); J = DATA[sp].J;
   const bones = BONES.map(([name, par]) => { const b = new THREE.Bone(); b.name = name; const p = J[name], q = par ? J[par] : [0, 0, 0]; b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); b.userData.rest = b.position.clone(); return b; });
   BONES.forEach(([name, par], i) => { if (par) bones[BI[par]].add(bones[i]); });
   const holder = new THREE.Group(); holder.add(bones[0]); root.add(holder); root.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones);
-  const meshes = [];
+  const meshes = []; let body = null;
   for (const p of L) { const m = new THREE.SkinnedMesh(p.g, MATS.body), o = new THREE.SkinnedMesh(p.g, outMat), w = new THREE.SkinnedMesh(p.g, wireMat);
-    for (const x of [m, o, w]) { x.frustumCulled = false; x.bind(skel, new THREE.Matrix4()); root.add(x); } w.visible = WIRE; meshes.push(w); }
+    for (const x of [m, o, w]) { x.frustumCulled = false; x.bind(skel, new THREE.Matrix4()); root.add(x); } w.visible = WIRE; meshes.push(w); body = body || m; }
   const B = Object.fromEntries(bones.map(b => [b.name, b]));
   const skates = ['L', 'R'].map(L => { const g = new THREE.Group(), dk = new THREE.MeshStandardMaterial({ color: lin('#2f3338'), flatShading: true, roughness: .7 }), cl = new THREE.MeshStandardMaterial({ color: lin('#e9634e'), flatShading: true, roughness: .7 }), wh = new THREE.MeshStandardMaterial({ color: lin('#f2f2f0'), flatShading: true, roughness: .5 });
     const boot = new THREE.Mesh(new THREE.BoxGeometry(.13, .1, .21), cl); boot.position.set(0, -.02, .03); g.add(boot); const cuff = new THREE.Mesh(new THREE.BoxGeometry(.12, .08, .1), cl); cuff.position.set(0, .05, -.01); g.add(cuff);
     const fr = new THREE.Mesh(new THREE.BoxGeometry(.03, .025, .22), dk); fr.position.set(0, -.083, .03); g.add(fr);
     for (const z of [-.06, 0, .06, .12]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .022, 10).rotateZ(Math.PI / 2), wh); w.position.set(0, -.11, z); g.add(w); }
     g.visible = false; B['foot' + L].add(g); return g; });
-  return { root, B, skates, wires: meshes };
+  return { root, B, skates, wires: meshes, body };
 }
 
 /* ---------- 동작 ---------- */
@@ -151,11 +152,14 @@ function makeBike(ch) {
   const wp = (name, t) => { pose(ch, 'bike', t); ch.root.updateMatrixWorld(true); return ch.B[name].getWorldPosition(new THREE.Vector3()); };
   const hip = wp('hips', 0), hands = wp('handL', 0).add(wp('handR', 0)).multiplyScalar(.5), handW = Math.abs(wp('handL', 0).x - wp('handR', 0).x) / 2;
   const crank = [0, 1, 2, 3].map(k => wp('footL', k * Math.PI / 2 / 5.5)).reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(.25); crank.x = 0;
-  const rw = .16, seat = v3(0, hip.y - .05, hip.z - .02), front = v3(0, hands.y - .09, hands.z + .04), rear = v3(0, rw, crank.z - .3), fwh = v3(0, rw, front.z + .16);
+  /* 안장: 앉은 자세에서 엉덩이 맨 아래 높이를 실제로 재서 그 바로 아래에 둠 */
+  const butt = (() => { pose(ch, 'bike', 0); ch.root.updateMatrixWorld(true); const m = ch.body, pa = m.geometry.attributes.position, q = new THREE.Vector3(); let lo = 9, zs = 0, n = 0;   // 앉은 자세에서 엉덩이 맨 아래 높이를 실제로 재서
+    for (let i = 0; i < pa.count; i++) { q.fromBufferAttribute(pa, i); m.boneTransform(i, q); q.applyMatrix4(m.matrixWorld); if (Math.abs(q.x) < .09 && q.z < hip.z + .04 && q.z > hip.z - .14 && q.y < hip.y + .02) { if (q.y < lo) lo = q.y; zs += q.z; n++; } } return { y: lo, z: n ? zs / n : hip.z }; })();
+  const rw = .16, seat = v3(0, butt.y - .028, butt.z), front = v3(0, hands.y - .09, hands.z + .04), rear = v3(0, rw, crank.z - .3), fwh = v3(0, rw, front.z + .16);
   const tube = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), msh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m); msh.position.copy(a).add(b).multiplyScalar(.5); msh.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); g.add(msh); };
   tube(crank, seat, .016, W); tube(crank, front, .019, GR); tube(seat, front, .014, W); tube(crank, rear, .011, W); tube(seat, rear, .01, W); tube(front, fwh, .014, W);
   tube(front, v3(0, hands.y, hands.z), .012, DK); tube(v3(-handW - .03, hands.y, hands.z), v3(handW + .03, hands.y, hands.z), .012, DK);
-  const sd = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 6).scale(.8, .28, 1.25), DK); sd.position.copy(seat).add(v3(0, .012, 0)); g.add(sd);
+  const sd = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 6).scale(.8, .28, 1.25), DK); sd.position.copy(seat).add(v3(0, .011, 0)); g.add(sd);   // 안장 윗면 = seat + .028
   const wheels = [rear, fwh].map(p => { const w = new THREE.Group(); w.position.copy(p); w.add(new THREE.Mesh(new THREE.TorusGeometry(rw - .012, .014, 6, 24).rotateY(Math.PI / 2), DK)); for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, (rw - .02) * 2, 4), W); s.rotation.x = k * Math.PI / 6; w.add(s); } g.add(w); return w; });
   const pedals = [0, 1].map(() => { const p = new THREE.Mesh(new THREE.BoxGeometry(.05, .012, .035), DK); g.add(p); return p; });
   pose(ch, 'stand', 0); g.visible = false;
