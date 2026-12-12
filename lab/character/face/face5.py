@@ -4,6 +4,8 @@ import numpy as np, json
 from scipy import ndimage as nd
 from PIL import Image
 P=json.load(open('face/proj.json')); D=json.load(open('lab/rig.json')); K=4; N=1024
+PINK=(253/255,168/255,191/255)   # #fda8bf
+SHIFT_X={'human':.0095}   # 얼굴 앞면 가운데가 x=+.0095라서 이목구비 전체를 그만큼 오른쪽(+x)으로
 SC={'dog':.719/.758}
 EYE_SCALE={'dog':1.1}   # 눈 크기
 BROW_IN={'human':.013}   # 눈썹 간격 좁히기 (한쪽당)
@@ -52,7 +54,8 @@ for n,F in P.items():
         Pp=np.stack([xs,ys],1).astype(float); Pp-=Pp.mean(0); ev=np.linalg.eigvalsh(np.cov(Pp.T)+1e-6*np.eye(2))
         if n=='cat' and abs(ox-(xl+xr)/2)>25 and np.sqrt(ev[1]/ev[0])>4 and len(xs)>20*K: wh[i]=True
     cm=cen[lab]; em=eye[li]&~cm; wm=wh[li]&~cm; bm=brow[li]&~cm; C=A*cm[...,None]; Ey=A*em[...,None]; Wh=A*wm[...,None]; Br=A*bm[...,None]; O=A*(~(cm|em|wm|bm))[...,None]
-    bl=(O[...,0]-O[...,2])>.25; O[bl,0],O[bl,1],O[bl,2]=1,219/255,219/255   # 볼터치 색 #ffdbdb
+    bl=(O[...,0]-O[...,2])>.25; O[bl,0],O[bl,1],O[bl,2]=PINK   # 볼터치 색
+    bc=(C[...,0]-C[...,2])>.25; C[bc,0],C[bc,1],C[bc,2]=PINK   # 사람 코도 같은 색
     # 앞쪽 반(x>0)의 표면점을 양쪽에 씀
     Xa=np.abs(Xg); ia=np.clip(((Xa-x0)/S*N).astype(int),0,N-1); Za=Z[np.arange(N)[:,None],ia]
     side=sample(O,Xa,Yg,Za,hit&(Za>-9))
@@ -91,6 +94,8 @@ for n,F in P.items():
     rgb=(mid[...,:3]*mid[...,3:]+side[...,:3]*side[...,3:]*(1-mid[...,3:]))/np.maximum(a,1e-4)[...,None]
     img=np.dstack([rgb*255,a*255]); dyp=int(round(DY.get(n,0)/S*N))
     if dyp: img=np.roll(img,dyp,axis=0); img[:dyp]=0   # 이목구비 전체를 아래로
+    sxp=int(round(SHIFT_X.get(n,0)/S*N))
+    if sxp: img=np.roll(img,sxp,axis=1); img[:,:sxp]=0
     Image.fromarray(img.clip(0,255).astype(np.uint8),'RGBA').save(f'face/{n}_front.png')
     out[n]=dict(x0=x0,y0=y0,S=S,whis=whis)
     print(n,'코·입 x %.4f → 0'%xc,'th %.1f'%F['th'])
