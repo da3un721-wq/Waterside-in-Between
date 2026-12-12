@@ -13,7 +13,9 @@ BROW_DY={'human':.008}   # 눈썹 아래로 (모델 단위)   # 눈썹 간격 �
 BROWS={'human':(272,218)}   # 드로잉에서 가까운 쪽 눈썹 위치
 EYE_IN={'human':.018,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
 DY={'cat':.025,'human':.012,'dog':.012}
-MID_DY={'dog':.01}   # 코·입만 따로 아래로                       # 이목구비 아래로
+MID_DY={}   # 코·입만 따로 아래로
+MID_FROM={'dog':'cat'}   # 강아지 코·입 = 고양이 코·입 (모양·위치 그대로)
+MIDS={}                       # 이목구비 아래로
 EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
 out={}
 def zbuf(Q,T,x0,y0,S):
@@ -95,12 +97,17 @@ for n,F in P.items():
     sh=int(round(xc/S*N)); mid=np.roll(mid0,-sh,axis=1)
     md=int(round(MID_DY.get(n,0)/S*N))
     if md: mid=np.roll(mid,md,axis=0); mid[:md]=0   # 코·입만 아래로
+    def mv(L):   # 이목구비 전체 이동 (아래 DY, 옆 SHIFT_X)
+        dyp=int(round(DY.get(n,0)/S*N)); sxp=int(round(SHIFT_X.get(n,0)/S*N))
+        if dyp: L=np.roll(L,dyp,axis=0); L[:dyp]=0
+        if sxp: L=np.roll(L,sxp,axis=1); L[:,:sxp]=0
+        return L
+    mid=mv(mid); side=mv(side); MIDS[n]=(mid,S)
+    if n in MID_FROM:   # 코·입을 다른 캐릭터 것으로 (머리 모양·크기가 같아서 텍스처 칸이 그대로 맞음)
+        src,S2=MIDS[MID_FROM[n]]; assert abs(S2-S)<1e-6, (S2,S); mid=src.copy()
     a=mid[...,3]+side[...,3]*(1-mid[...,3])
     rgb=(mid[...,:3]*mid[...,3:]+side[...,:3]*side[...,3:]*(1-mid[...,3:]))/np.maximum(a,1e-4)[...,None]
-    img=np.dstack([rgb*255,a*255]); dyp=int(round(DY.get(n,0)/S*N))
-    if dyp: img=np.roll(img,dyp,axis=0); img[:dyp]=0   # 이목구비 전체를 아래로
-    sxp=int(round(SHIFT_X.get(n,0)/S*N))
-    if sxp: img=np.roll(img,sxp,axis=1); img[:,:sxp]=0
+    img=np.dstack([rgb*255,a*255])
     Image.fromarray(img.clip(0,255).astype(np.uint8),'RGBA').save(f'face/{n}_front.png')
     out[n]=dict(x0=x0,y0=y0,S=S,whis=whis)
     print(n,'코·입 x %.4f → 0'%xc,'th %.1f'%F['th'])
