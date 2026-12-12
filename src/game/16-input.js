@@ -97,7 +97,7 @@ let BUB = null, BOT = [], bubKey = '', botKey = '';
 const PARK = { on: false, s: 0, u: 0, h: 0, g: null };
 function parkBike() {   // 내린 자리에 자전거를 세워 둠
   if (PARK.g) { scene.remove(PARK.g); PARK.g = null; }
-  const g = new THREE.Group(), bm = new THREE.Mesh(bikeGeo(lin(playerSpec.bike)), propMat); bm.castShadow = true; g.add(bm); for (const z of [-.52, .52]) { const w = new THREE.Mesh(wheelGeo(), propMat); w.position.set(0, .33, z); g.add(w); }
+  const g = ncBike(me.rig.species, playerSpec.bike).g;   // 타던 자전거 그대로 (캐릭터에 맞춘 크기)
   const vx = Math.cos(S.heading), vz = -Math.sin(S.heading), t = tangent(S.s); const ps = S.s + (vx * t[0] + vz * t[1]) * .55, pu = S.u + (-vx * t[1] + vz * t[0]) * .55;
   P(ps, pu, walkY(ps, pu), g.position); g.rotation.set(0, S.heading, .14); scene.add(g); Object.assign(PARK, { on: true, s: ps, u: pu, h: S.heading, g });
 }
@@ -125,8 +125,9 @@ function dropItem() { if (ITEM.mesh) { ITEM.mesh.parent && ITEM.mesh.parent.remo
 function updateItem(dt) { if (!ITEM.kind) return; ITEM.hint = Math.max(0, (ITEM.hint || 0) - dt);
   if (ITEM.eating) { ITEM.eaten += dt; if (ITEM.eaten >= 5) { dropItem(); return; } }
   const m = ITEM.mesh, k = Math.max(.3, 1 - ITEM.eaten / 5) * m.userData.base; m.scale.setScalar(k);
-  if (ITEM.two) { if (m.parent !== me.rig.B.chest) me.rig.B.chest.add(m); const e = ITEM.eating ? 1 : 0; m.userData.e = dmp(m.userData.e || 0, e, .15); m.position.set(0, -.2 + .2 * m.userData.e, .27 - .05 * m.userData.e); m.rotation.set(-.15 * m.userData.e, 0, 0); }   // 두 손으로 앞에 들기
-  else { const hd = me.rig.B.handR; if (m.parent !== hd) hd.add(m); m.position.set(0, -.07, .04); hd.getWorldQuaternion(_iq); me.root.getWorldQuaternion(_iq2); m.quaternion.copy(_iq.invert().multiply(_iq2)); if (ITEM.eating) m.rotateX(-.9 * (.6 + .4 * Math.sin(performance.now() / 160))); } }   // 맥주: 손에 세로로
+  if (ITEM.two) { if (m.parent !== me.rig.B.chest) me.rig.B.chest.add(m); const e = ITEM.eating ? 1 : 0; m.userData.e = dmp(m.userData.e || 0, e, .15); m.scale.multiplyScalar(.8 / NC.scale); m.position.set(0, -.15 + .13 * m.userData.e, .21 - .04 * m.userData.e); m.rotation.set(-.15 * m.userData.e, 0, 0); }   // 두 손으로 앞에 들기
+  else { const hd = me.rig.B.handR; if (m.parent !== hd) hd.add(m); m.scale.multiplyScalar(1 / NC.scale); m.position.set(.045, 0, .03);   // 오른손 뼈는 팔 방향이 +x (T자 모델)
+    hd.getWorldQuaternion(_iq); me.root.getWorldQuaternion(_iq2); m.quaternion.copy(_iq.invert().multiply(_iq2)); if (ITEM.eating) m.rotateX(-.9 * (.6 + .4 * Math.sin(performance.now() / 160))); } }   // 맥주: 손에 세로로
 const _iq = new THREE.Quaternion(), _iq2 = new THREE.Quaternion();
 function bell2() { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = 1320; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g).connect(master); o.start(t); o.stop(t + .3); }
 function sitZone() { if (S.sit || S.air || S.mode !== 'walk') return null; for (const f of SITZ) { const z = f(S.s, S.u); if (z) return z; } return null; }
@@ -157,7 +158,7 @@ const skEl = document.getElementById('skshop');   // 인라인 부스 앞에 뜨
 skEl.innerHTML = SKATE_COLS.map(([c, n]) => `<button class="tip on" data-c="${c}" aria-label="${n} 인라인 빌리기"></button>`).join('');
 skEl.addEventListener('pointerdown', e => { if (!skEl.classList.contains('on')) return; const b = e.target.closest('button'); e.preventDefault(); e.stopPropagation(); if (b) { startAudio(); rentSkate(b.dataset.c); bell2(); } });
 function skateIcon(c) { const g = new THREE.Group(); for (const dz of [-.075, .075]) { const m = new THREE.Mesh(inlineGeo(lin(c)), propMat); m.position.z = dz; g.add(m); } g.rotation.y = .5; return g; }
-function applySkateColor() { const c = S.skateCol || '#e9634e', g = _skg[c] || (_skg[c] = skateGeo(c)); if (me) me.skates.forEach(m => { m.geometry = g; }); }
+function applySkateColor() { const c = S.skateCol || '#e9634e'; if (me) me.skates.boot.color.copy(lin(c)); }   // 인라인 신발 색
 function clearSkatePark() { if (SKP.g) { scene.remove(SKP.g); SKP.g = null; } SKP.on = false; }
 function rentSkate(c) { dropItem(); clearSkatePark(); S.skateCol = c; applySkateColor(); setMode('skate'); }
 function skateOff() { if (S.mode !== 'skate') return; setMode('walk'); clearSkatePark();

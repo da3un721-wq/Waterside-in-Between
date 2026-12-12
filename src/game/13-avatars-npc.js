@@ -10,23 +10,15 @@ function skateGeo(col) {
     ...[-.1, -.02, .06, .14].map(z => vcol(new THREE.CylinderGeometry(.035, .035, .045, 8).rotateZ(Math.PI / 2).translate(0, -.065, z), lin('#f2f2f2')))]);
 }
 const SKATE = skateGeo();
-function makeAvatar(sp) {
-  const root = new THREE.Group();
-  const rig = buildAvatarRig(sp, root);
-  const bike = new THREE.Group(); bike.visible = false; root.add(bike);
-  const bm = new THREE.Mesh(bikeGeo(lin(sp.bike || '#4d9a5b')), propMat); bm.castShadow = true; bike.add(bm);
-  const wheels = [];
-  for (const z of [-.52, .52]) { const w = new THREE.Mesh(wheelGeo(), propMat); w.position.set(0, .33, z); bike.add(w); wheels.push(w); }
-  const skates = ['footL', 'footR'].map(b => { const m = new THREE.Mesh(SKATE, propMat); m.position.set(0, -.08, .02); m.visible = false; rig.B[b].add(m); return m; });
-  if (sp.hood) {   // 후드: 목 뒤로 접힌 모자 + 끈
-    const hc = lin(sp.top).multiplyScalar(.9), hg = vcol(new THREE.SphereGeometry(.1, 12, 8, 0, Math.PI * 2, 0, Math.PI * .62).scale(1.25, .72, .95).rotateX(-.5).translate(0, .135, -.085), hc);
-    const hm = new THREE.Mesh(hg, avHeadMat); hm.castShadow = true; rig.B.chest.add(hm);
-    for (const x of [-.035, .035]) { const sg = vcol(new THREE.CylinderGeometry(.006, .006, .09, 4).translate(x, .07, .085), lin('#f0eee8')); rig.B.chest.add(new THREE.Mesh(sg, avHeadMat)); }
-  }
+function makeAvatar(sp) {   // 새 캐릭터 (01b-character.js). 옷 · 머리 · 헤드셋은 아직 없음
+  const root = new THREE.Group(), species = NC.data[sp.species] ? sp.species : 'human';
+  const rig = ncBuildRig(species, root);
+  const bk = ncBike(species, sp.bike); bk.g.visible = false; root.add(bk.g);
+  const skates = ncSkates(species, rig.B, sp.skateCol);
   const shadow = new THREE.Mesh(blobGeo, blobMat); shadow.scale.setScalar(.9); shadow.renderOrder = 1; root.add(shadow);
-  return { root, rig, bike, wheels, skates, shadow, sp, phase: R() * 6, seed: R() * 10 };
+  return { root, rig, bike: bk.g, wheels: bk.wheels, pedals: bk.pedals, skates, shadow, sp, phase: R() * 6, seed: R() * 10 };
 }
-function disposeAvatar(av) { disposeRig(av.rig); }
+function disposeAvatar(av) { }   // 모양 · 재질은 종별로 공유
 const dmp = (c, t, k) => c + (t - c) * k;
 function animAv(av, st, dt, t) {
   const B = av.rig.B, k = 1 - Math.exp(-12 * dt), sp = st.speed, m = st.mode;
@@ -61,21 +53,30 @@ function animAv(av, st, dt, t) {
   if (st.hold && !st.lie) { const e = st.eat ? 1 : 0;
     if (st.two) { const w = Math.sin(t * 5) * .12 * e; ax = [-.75 - .45 * e + w, -.75 - .45 * e + w]; el = [-1.15 - .55 * e, -1.15 - .55 * e]; az = [.42, -.42]; hx = .12 * e + .06 * e * Math.sin(t * 5); }
     else if (e) { ax[1] = -1.35 + .22 * Math.sin(t * 5); el[1] = -2.05; az[1] = .25; hx = .1 + .05 * Math.sin(t * 5); } else { ax[1] = -.6; el[1] = -1.2; az[1] = .12; } }
+  const ride = (m === 'bike' || m === 'skate') && !st.sit && !st.lie && !st.air;
+  if (st.lie) by = -.27; else if (st.sit) by = ((st.sitH ?? .44) + .07) / NC.scale - B.hips.userData.rest.y;   // 새 캐릭터 기준: 누우면 등이 바닥, 앉으면 엉덩이가 좌판 위
+  av.skates.forEach(s => { s.g.visible = s.c.visible = m === 'skate'; });
+  av.bike.visible = m === 'bike';
+  if (ride) { ncRide(av, m, c, m === 'skate' ? clamp(sp / 5, 0, 1) : 1, k, t); if (m === 'bike') { av.wheels.forEach(w => w.rotation.x += sp * dt / (.16 * NC.scale)); ncPedals(av); }
+    av.shadow.position.y = .02; av.shadow.scale.setScalar(m === 'bike' ? 1.3 : .9); return; }
+  for (const nm of ['chest', 'neck']) B[nm].rotation.x = dmp(B[nm].rotation.x, 0, k);
+  for (const s of ['L', 'R']) { B['foot' + s].rotation.x = dmp(B['foot' + s].rotation.x, 0, k); B['fore' + s].rotation.x = dmp(B['fore' + s].rotation.x, 0, k); B['leg' + s].rotation.y = dmp(B['leg' + s].rotation.y, 0, k); }
+  B.hips.position.x = dmp(B.hips.position.x, B.hips.userData.rest.x, k); B.hips.rotation.y = dmp(B.hips.rotation.y, 0, k);
+  B.tail1.rotation.x = dmp(B.tail1.rotation.x, 0, k); B.tail2.rotation.x = dmp(B.tail2.rotation.x, 0, k); B.tail3.rotation.x = dmp(B.tail3.rotation.x, 0, k);
+  B.tail1.rotation.z = Math.sin(t * 2.2 + av.seed) * .12; B.tail2.rotation.z = Math.sin(t * 2.2 + av.seed - .6) * .18; B.tail3.rotation.z = Math.sin(t * 2.2 + av.seed - 1.2) * .22;
   const L2 = ['L', 'R'];
   for (let i = 0; i < 2; i++) {
     const s = L2[i];
     B['leg' + s].rotation.x = dmp(B['leg' + s].rotation.x, lx[i], k); B['leg' + s].rotation.z = dmp(B['leg' + s].rotation.z, lz[i], k);
     B['shin' + s].rotation.x = dmp(B['shin' + s].rotation.x, kn[i], k);
-    B['arm' + s].rotation.x = dmp(B['arm' + s].rotation.x, ax[i], k); B['arm' + s].rotation.z = dmp(B['arm' + s].rotation.z, az[i], k);
-    B['fore' + s].rotation.x = dmp(B['fore' + s].rotation.x, el[i], k);
-    av.skates[i].visible = m === 'skate';
+    B['arm' + s].rotation.x = dmp(B['arm' + s].rotation.x, ax[i], k); B['arm' + s].rotation.z = dmp(B['arm' + s].rotation.z, az[i] + (i ? -NC.ARM : NC.ARM), k);   // T자 모델: 팔 내린 게 기본
+    B['fore' + s].rotation.y = dmp(B['fore' + s].rotation.y, i ? el[i] : -el[i], k);   // 팔꿈치: T자 모델에서는 y 축
   }
   B.hips.position.y = dmp(B.hips.position.y, B.hips.userData.rest.y + by, k);
   B.spine.rotation.x = dmp(B.spine.rotation.x, lean, k);
   B.head.rotation.y = dmp(B.head.rotation.y, hr, k * .5); B.head.rotation.x = dmp(B.head.rotation.x, hx - lean * .5, k);
-  av.rig.body.position.y = dmp(av.rig.body.position.y, lift, k);
+  av.rig.body.position.y = dmp(av.rig.body.position.y, 0, k);
   B.hips.rotation.x = dmp(B.hips.rotation.x, st.lie ? -Math.PI / 2 : 0, k);   // 눕기: 몸통 메시가 아니라 뼈대(엉덩이)를 돌려야 외곽선 · 머리까지 같이 눕고 늘어나지 않음
-  av.bike.visible = m === 'bike'; if (m === 'bike') av.wheels.forEach(w => w.rotation.x += sp * dt / .31);
   av.shadow.position.y = .02 - (st.air || 0); av.shadow.scale.setScalar(m === 'bike' ? 1.5 : .9);
 }
 

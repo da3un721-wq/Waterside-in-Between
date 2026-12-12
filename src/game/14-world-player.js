@@ -56,7 +56,8 @@ function buildNPCs() {
     if (p.spec === 'kid') Object.assign(sp, { species: 'human', skin: pick(PAL.skin), pants: 'short' });
     if (p.type === 'guitar') Object.assign(sp, { species: 'human', top: '#3a2f33', bottom: '#2f3c56', pants: 'long', hp: null });
     const av = makeAvatar(sp); scene.add(av.root); if (MOBILE) av.rig.outline.visible = false; if (p.spec === 'kid') av.root.scale.setScalar(.78);
-    if (p.type === 'guitar') { const g = guitarMesh(); av.rig.B.chest.add(g); const stool = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries([vcol(cyl(.22, .22, .06, 12).translate(0, .46, 0), lin('#2f3338')), vcol(cyl(.03, .03, .46, 5), lin('#9aa1a7')), vcol(box(.5, .38, .3).translate(.6, 0, .15), lin('#25272a'))]), propMat); av.root.add(stool); }
+    if (p.type === 'guitar') { const g = guitarMesh(); g.scale.setScalar(.72); g.position.set(.02, -.07, .15); av.rig.B.chest.add(g);
+      const stool = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries([vcol(cyl(.22, .22, .06, 12).translate(0, .46, 0), lin('#2f3338')), vcol(cyl(.03, .03, .46, 5), lin('#9aa1a7')), vcol(box(.5, .38, .3).translate(.6, 0, .15), lin('#25272a'))]), propMat); av.root.add(stool); }
     const n = Object.assign({ av, speed: 0, mode: p.type === 'cycle' ? 'bike' : 'walk', A, B }, p); n.lane = p.u; npcs.push(n);
   });
 }

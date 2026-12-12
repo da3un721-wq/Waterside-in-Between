@@ -37,7 +37,7 @@ function updateCamera(dt, t) {
   }
   if (S.snap || t - lastDrag < .2 || FP) { camera.position.copy(want); S.snap = false; } else if (intro < 1 && intro > 0) camera.position.lerp(want, 1 - Math.exp(-6 * dt)); else camera.position.lerp(want, intro >= 1 ? 1 - Math.exp(-10 * dt) : 1);
   camera.lookAt(camTarget);
-  if (FP) { const e = me.rig.B.head.getWorldPosition(_fp); e.y += .12; camera.position.copy(e); camera.lookAt(e.x + Math.sin(camYaw) * Math.cos(camPitch - .26), e.y - Math.sin(camPitch - .26), e.z + Math.cos(camYaw) * Math.cos(camPitch - .26)); }   // 1인칭
+  if (FP) { const e = me.rig.B.head.getWorldPosition(_fp); e.y += NC.eyeUp; camera.position.copy(e); camera.lookAt(e.x + Math.sin(camYaw) * Math.cos(camPitch - .26), e.y - Math.sin(camPitch - .26), e.z + Math.cos(camYaw) * Math.cos(camPitch - .26)); }   // 1인칭
   me.root.visible = !FP;
   if (!HANDLE.g) { const g = new THREE.Group(), dk = lin('#2c3238'), parts = [vcol(tube(V3(-.32, 0, 0), V3(.32, 0, 0), .018, 8), dk), vcol(tube(V3(0, 0, 0), V3(0, -.22, .08), .02, 6), dk), vcol(tube(V3(-.32, 0, 0), V3(-.42, -.02, .03), .022, 8), lin('#1a1d20')), vcol(tube(V3(.32, 0, 0), V3(.42, -.02, .03), .022, 8), lin('#1a1d20'))];
     for (const [w, h, d, x, y, z] of [[.36, .01, .28, 0, -.19, -.22], [.36, .2, .012, 0, -.19, -.36], [.36, .2, .012, 0, -.19, -.08], [.012, .2, .28, -.18, -.19, -.22], [.012, .2, .28, .18, -.19, -.22]]) { const bx = box(w, h, d); bx.translate(x, y, z); parts.push(vcol(bx, lin('#d9d6cf'))); }
