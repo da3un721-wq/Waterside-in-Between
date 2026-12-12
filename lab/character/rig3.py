@@ -49,7 +49,7 @@ for name,v in o.items():
     # 어깨 위쪽 몸통 점은 팔을 조금 따라가게: 팔을 내리면 어깨선이 둥글게 따라 내려옴 (몸통 나머지는 고정)
     for s_,L in [(-1,'L'),(1,'R')]:
         m=torso&(Q[:,0]*s_>.07)&(Q[:,1]>armY-.03)
-        k=np.clip((np.abs(Q[m][:,0])-.07)/.055,0,1)*np.clip((Q[m][:,1]-(armY-.03))/.05,0,1)*.7
+        k=np.clip((np.abs(Q[m][:,0])-.07)/.055,0,1)*np.clip((Q[m][:,1]-(armY-.03))/.05,0,1)*np.clip((armY+.08-Q[m][:,1])/.04,0,1)*.7   # 위로는 목 아래까지만
         W[m]=W[m]*(1-k[:,None]); W[np.where(m)[0],BI['arm'+L]]+=k
     if tail.any(): chain(tail,['tail1','tail2','tail3','tailEnd'],['tail1','tail2','tail3'],parent='hips',w=.02)
     W/=W.sum(1,keepdims=True)
