@@ -15,7 +15,8 @@ for name,v in o.items():
     z0=float(np.median(Q[(~tail)&(Q[:,1]>.35)&(Q[:,1]<.6)&(np.abs(Q[:,0])<.08)][:,2]))
     J={'hips':[0,cro+.06,z0],'spine':[0,.47,z0],'chest':[0,.6,z0],'neck':[0,.715,z0],'head':[0,chin,z0],'headEnd':[0,1.3,z0]}
     for s,L in [(-1,'L'),(1,'R')]:
-        J['arm'+L]=[s*.115,armY,armZ]; J['fore'+L]=[s*.25,armY,armZ]; J['hand'+L]=[s*.375,armY,armZ]; J['handEnd'+L]=[s*float(np.abs(Q[:,0]).max()),armY,armZ]
+        J['arm'+L]=[s*.075,armY,armZ]; J['fore'+L]=[s*.235,armY,armZ];
+        J['hand'+L]=[s*.375,armY,armZ]; J['handEnd'+L]=[s*float(np.abs(Q[:,0]).max()),armY,armZ]
         J['leg'+L]=[s*lx,cro+.03,lz]; J['shin'+L]=[s*lx,.17,lz]; J['foot'+L]=[s*lx,.055,lz]; J['toe'+L]=[s*lx,.015,toeZ]
     if tail.any():
         tq=Q[tail]; r0=tq[np.argmax(tq[:,2])]; d=np.linalg.norm(tq-r0,axis=1); dm=d.max()
@@ -45,6 +46,11 @@ for name,v in o.items():
     for s,L in [(-1,'L'),(1,'R')]:
         chain(arm&(Q[:,0]*s>0),['arm'+L,'fore'+L,'hand'+L,'handEnd'+L],['arm'+L,'fore'+L,'hand'+L],parent='chest',w=.035)
         chain(leg&(Q[:,0]*s>=0) if s>0 else leg&(Q[:,0]<0),['leg'+L,'shin'+L,'foot'+L,'toe'+L],['leg'+L,'shin'+L,'foot'+L],parent='hips',w=.035)
+    # 어깨 위쪽 몸통 점은 팔을 조금 따라가게: 팔을 내리면 어깨선이 둥글게 따라 내려옴 (몸통 나머지는 고정)
+    for s_,L in [(-1,'L'),(1,'R')]:
+        m=torso&(Q[:,0]*s_>.07)&(Q[:,1]>armY-.03)
+        k=np.clip((np.abs(Q[m][:,0])-.07)/.055,0,1)*np.clip((Q[m][:,1]-(armY-.03))/.05,0,1)*.7
+        W[m]=W[m]*(1-k[:,None]); W[np.where(m)[0],BI['arm'+L]]+=k
     if tail.any(): chain(tail,['tail1','tail2','tail3','tailEnd'],['tail1','tail2','tail3'],parent='hips',w=.02)
     W/=W.sum(1,keepdims=True)
     order=np.argsort(-W,1)[:,:4]; SI=order; SW=np.take_along_axis(W,order,1); SW/=SW.sum(1,keepdims=True)
