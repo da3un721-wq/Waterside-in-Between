@@ -99,7 +99,7 @@ function geos(sp) {
 }
 
 /* ---------- 캐릭터 조립 ---------- */
-const OUT = { value: .0065 };   // 외곽선 두께
+const OUT = { value: .01 };   // 외곽선 두께
 const outMat = new THREE.MeshBasicMaterial({ color: lin(LINE), side: THREE.BackSide, skinning: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3, depthFunc: THREE.LessDepth });   // 외곽선은 몸보다 뒤에: 접힌 곳에서 검은 판이 앞으로 튀어나오지 않게
 outMat.onBeforeCompile = sh => { sh.uniforms.uOut = OUT; sh.vertexShader = 'uniform float uOut;\nattribute float oscale;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOut * oscale;'); };
 const MATS = { body: new THREE.MeshStandardMaterial({ color: lin(COL), flatShading: true, roughness: .92, metalness: 0, skinning: true, side: THREE.DoubleSide }) };   // 접히는 안쪽 면도 살색으로 (검은 틈 안 보이게)
@@ -126,7 +126,7 @@ function makeChar(sp) {
       if (p.getY(i) > 0) p.setY(i, h / 2 - (h - NOSE) * k); p.setX(i, p.getX(i) * (1 - .3 * k * k)); }
     g.computeVertexNormals(); return g; };
   const skates = ['L', 'R'].map(L => { const g = new THREE.Group(), sg = L === 'L' ? -1 : 1, fj = J['foot' + L], sj = J['shin' + L];
-    const blk = new THREE.MeshStandardMaterial({ color: lin('#1c1d20'), flatShading: true, roughness: .55 }), gr = new THREE.MeshStandardMaterial({ color: lin('#3a3c40'), flatShading: true, roughness: .45, metalness: .3 }), wh = new THREE.MeshStandardMaterial({ color: lin('#2a2b2e'), flatShading: true, roughness: .6 });
+    const blk = new THREE.MeshStandardMaterial({ color: lin('#1c1d20'), flatShading: true, roughness: .55 }), gr = new THREE.MeshStandardMaterial({ color: lin('#3a3c40'), flatShading: true, roughness: .45, metalness: .3 }), wh = new THREE.MeshStandardMaterial({ color: lin('#55585d'), flatShading: true, roughness: .6 });
     const bx = (w, h, d, m, x, y, z, par) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); par.add(o); return o; };
     const cx = sg * (fb.x0 + fb.x1) / 2 - fj[0], y0 = -fj[1], cz = (zb + zn) / 2 - fj[2];   // 발 뼈 기준 (y0 = 발바닥)
     const shoe = new THREE.Mesh(shoeGeo(), blk); const hh = top + MG; shoe.userData.fit = (q) => { const z = q.z + (zb + zn) / 2, k = THREE.MathUtils.smoothstep(z, zf - .07, zn); return Math.max(q.y - (hh / 2 - (hh - NOSE) * k), Math.abs(q.x) - FW / 2 * (1 - .3 * k * k), -hh / 2 - q.y, Math.abs(q.z) - FL / 2, 0); }; shoe.position.set(cx, y0 + (top - MG) / 2, cz); g.add(shoe);
@@ -134,7 +134,7 @@ function makeChar(sp) {
     bx(FW * .5, .012, .05, gr, cx, y0 + top - .002, zf - .1 - fj[2], g);   // 발등 버클
     bx(.032, .016, FL * .86, gr, cx, y0 - MG - SOLE - .008, cz, g);   // 프레임
     const yW = y0 - MG - SOLE - .016 - WR + .004; for (let k = 0; k < 4; k++) { const z = cz - FL * .35 + FL * .7 * k / 3;
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(WR, WR, .022, 12).rotateZ(Math.PI / 2), wh); w.position.set(cx, yW, z); g.add(w); }
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(WR, WR, .044, 12).rotateZ(Math.PI / 2), wh); w.position.set(cx, yW, z); g.add(w); }
     const c = new THREE.Group(), AW = ab.x1 - ab.x0 + AM * 2, AL = ab.z1 - ab.z0 + AM * 2, acx = sg * (ab.x0 + ab.x1) / 2 - sj[0], acz = (ab.z0 + ab.z1) / 2 - sj[2];   // 발목 커프: 정강이 굵기에 맞춤
     const cy0 = fb.y1 * .55 - sj[1], cy1 = CUFF - sj[1]; bx(AW, cy1 - cy0, AL, blk, acx, (cy0 + cy1) / 2, acz, c);
     bx(AW + .006, .016, AL + .006, gr, acx, cy1 - .03, acz, c);   // 발목 스트랩
