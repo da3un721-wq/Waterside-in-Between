@@ -1,0 +1,51 @@
+# 실제 모델 머리 표면에 드로잉을 카메라 방향(θ)으로 비춤 → 정면 텍스처(모델 단위)로 저장.
+# 앞쪽(잘 보이는) 반을 좌우 대칭으로 쓰고, 코·입은 드로잉 그대로 얼굴 가운데(x=0)에 맞춤.
+import numpy as np, json
+from scipy import ndimage as nd
+from PIL import Image
+P=json.load(open('face/proj.json')); D=json.load(open('lab/rig.json')); K=4; N=1024
+EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
+out={}
+def zbuf(Q,T,x0,y0,S):
+    Z=np.full((N,N),-9.); px=(Q[:,0]-x0)/S*N; py=(y0-Q[:,1])/S*N
+    for a,b,c in T:
+        xs=px[[a,b,c]]; ys=py[[a,b,c]]; zs=Q[[a,b,c],2]
+        i0,i1=int(max(0,np.floor(xs.min()))),int(min(N-1,np.ceil(xs.max()))); j0,j1=int(max(0,np.floor(ys.min()))),int(min(N-1,np.ceil(ys.max())))
+        if i1<i0 or j1<j0: continue
+        X,Y=np.meshgrid(np.arange(i0,i1+1)+.5,np.arange(j0,j1+1)+.5)
+        d=(ys[1]-ys[2])*(xs[0]-xs[2])+(xs[2]-xs[1])*(ys[0]-ys[2])
+        if abs(d)<1e-9: continue
+        l0=((ys[1]-ys[2])*(X-xs[2])+(xs[2]-xs[1])*(Y-ys[2]))/d; l1=((ys[2]-ys[0])*(X-xs[2])+(xs[0]-xs[2])*(Y-ys[2]))/d; l2=1-l0-l1
+        m=(l0>=-1e-6)&(l1>=-1e-6)&(l2>=-1e-6); z=l0*zs[0]+l1*zs[1]+l2*zs[2]
+        sub=Z[j0:j1+1,i0:i1+1]; sub[m]=np.maximum(sub[m],z[m])
+    return Z
+for n,F in P.items():
+    E3=F['e3']; th=np.radians(F['th']); Q=np.array(D[n]['p']).reshape(-1,3); l=np.array(D[n]['l']); T=np.array(D[n]['i']).reshape(-1,3)
+    T=T[(l[T]==0).all(1)]
+    S=2.7*max(E3['rx'],E3['ry']); x0=-S/2; y0=E3['cy']+S/2   # 텍스처 범위 (모델 단위)
+    Z=zbuf(Q,T,x0,y0,S); hit=Z>-9
+    g=(np.arange(N)+.5)/N*S; Xg,Yg=np.meshgrid(x0+g,y0-g)
+    A=np.array(Image.open(f'face/{n}_feat.png')).astype(float)/255
+    hw=np.hypot(E3['rx']*np.cos(th),E3['rz']*np.sin(th)); cu=-E3['cz']*np.sin(th)
+    def sample(I,x,y,z,valid):
+        u=x*np.cos(th)-z*np.sin(th); X=F['cx']+(u-cu)/hw*F['a']; Y=F['cy']-(y-E3['cy'])/E3['ry']*F['b']
+        res=np.stack([nd.map_coordinates(I[...,c],[(Y-F['y0'])*K,(X-F['x0'])*K],order=1,mode='constant') for c in range(4)],-1)
+        return res*valid[...,None]
+    # 코·입 덩어리
+    lab,nl=nd.label(A[...,3]>.15); xl,xr,ye=EYES[n]; cen=np.zeros(nl+1,bool)
+    for i,sl in enumerate(nd.find_objects(lab),1):
+        ys,xs=np.where(lab[sl]==i); ox=F['x0']+(xs+sl[1].start).mean()/K; oy=F['y0']+(ys+sl[0].start).mean()/K
+        if xl+8<ox<xr-8 and oy>ye+4: cen[i]=True
+    cm=cen[lab]; C=A*cm[...,None]; O=A*(~cm)[...,None]
+    # 앞쪽 반(x>0)의 표면점을 양쪽에 씀
+    Xa=np.abs(Xg); ia=np.clip(((Xa-x0)/S*N).astype(int),0,N-1); Za=Z[np.arange(N)[:,None],ia]
+    side=sample(O,Xa,Yg,Za,hit&(Za>-9))
+    mid0=sample(C,Xg,Yg,Z,hit)
+    w=mid0[...,3]; xc=(w*Xg).sum()/max(w.sum(),1e-6)   # 코·입이 실제로 놓인 x → 0으로 옮김
+    sh=int(round(xc/S*N)); mid=np.roll(mid0,-sh,axis=1)
+    a=mid[...,3]+side[...,3]*(1-mid[...,3])
+    rgb=(mid[...,:3]*mid[...,3:]+side[...,:3]*side[...,3:]*(1-mid[...,3:]))/np.maximum(a,1e-4)[...,None]
+    Image.fromarray(np.dstack([rgb*255,a*255]).clip(0,255).astype(np.uint8),'RGBA').save(f'face/{n}_front.png')
+    out[n]=dict(x0=x0,y0=y0,S=S)
+    print(n,'코·입 x %.4f → 0'%xc,'th %.1f'%F['th'])
+json.dump(out,open('face/front.json','w'))
