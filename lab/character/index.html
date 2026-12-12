@@ -104,6 +104,47 @@ const outMat = new THREE.MeshBasicMaterial({ color: lin(LINE), side: THREE.BackS
 outMat.onBeforeCompile = sh => { sh.uniforms.uOut = OUT; sh.vertexShader = 'uniform float uOut;\nattribute float oscale;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOut * oscale;'); };
 const MATS = { body: new THREE.MeshStandardMaterial({ color: lin(COL), flatShading: true, roughness: .92, metalness: 0, skinning: true, side: THREE.DoubleSide }) };   // 접히는 안쪽 면도 살색으로 (검은 틈 안 보이게)
 let WIRE = false; const wireMat = new THREE.MeshBasicMaterial({ color: lin('#6b6158'), wireframe: true, skinning: true, transparent: true, opacity: .45 });
+/* ---------- 얼굴: 머리 앞면 삼각형을 그대로 복사해 살짝 띄운 판에 얼굴 그림(캔버스)을 정면 투영으로 입힘 → 모델 곡면을 따라 붙고 머리 뼈를 따라 움직임 ---------- */
+const FACE_INK = '#2b211c', BLUSH = 'rgb(247,138,120)';
+const FACE_STYLE = {   // 단위: 머리 반지름 R (가운데 0, 위 +). [x, y, 가로 반지름, 세로 반지름, 기울기(바깥쪽 끝이 올라가면 +)]. 사용자 시트 기준
+  human: { brow: [.38, .17, .07, .03, 0], eye: [.37, -.1, .056, .064, 0], blush: [.56, -.24, .17, .12], nose: ['pink', -.22], mouth: ['smile', -.37] },
+  cat:   { brow: [.38, .2, .032, .018, .35], eye: [.4, -.12, .06, .042, .4], blush: [.5, -.25, .13, .12], nose: ['cat', -.2], mouth: ['w', -.24], whisker: true },
+  dog:   { brow: [.4, .18, .068, .03, -.2], eye: [.37, -.12, .06, .044, .1], blush: [.56, -.25, .17, .12], nose: ['dog', -.2], mouth: ['w', -.24] } };
+function faceTex(sp) {
+  const S = FACE_STYLE[sp], N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  const P = (u, v) => [(u * .5 + .5) * N, (.5 - v * .5) * N], r = N / 2;   // R 단위 → 픽셀
+  const oval = (o, s, col) => { const [px, py] = P(s * o[0], o[1]); x.fillStyle = col; x.beginPath(); x.ellipse(px, py, r * o[2], r * o[3], -s * (o[4] || 0), 0, Math.PI * 2); x.fill(); };
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const s of [-1, 1]) { oval(S.blush, s, BLUSH); oval(S.eye, s, FACE_INK); oval(S.brow, s, FACE_INK); }
+  x.fillStyle = x.strokeStyle = FACE_INK; const [nt, ny] = S.nose, [nx, nyy] = P(0, ny);
+  if (nt === 'pink') { x.fillStyle = 'rgb(247,138,120)'; x.beginPath(); x.ellipse(nx, nyy, r * .038, r * .022, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = FACE_INK; }
+  if (nt === 'cat' || nt === 'dog') { const w = r * (nt === 'cat' ? .036 : .042), h = r * (nt === 'cat' ? .026 : .03); x.beginPath(); x.moveTo(nx - w, nyy - h * .5); x.quadraticCurveTo(nx, nyy - h * 1.1, nx + w, nyy - h * .5); x.quadraticCurveTo(nx + w * .4, nyy + h, nx, nyy + h); x.quadraticCurveTo(nx - w * .4, nyy + h, nx - w, nyy - h * .5); x.fill(); }
+  x.lineWidth = r * .024; const [mt, my] = S.mouth, [mx, myy] = P(0, my);
+  if (mt === 'smile') { x.beginPath(); x.moveTo(mx - r * .055, myy - r * .02); x.quadraticCurveTo(mx, myy + r * .05, mx + r * .055, myy - r * .02); x.stroke(); }
+  if (mt === 'w') { x.beginPath(); x.moveTo(nx, nyy); x.lineTo(mx, myy); x.stroke(); for (const s of [-1, 1]) { x.beginPath(); x.arc(mx + s * r * .042, myy, r * .042, .05 * Math.PI, .95 * Math.PI); x.stroke(); } }
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; return tex;
+}
+function addWhiskers(sp, g, B) {   // 고양이 수염: 볼 바깥쪽에서 얼굴 밖으로 튀어나오는 가는 선 (머리 뼈에 붙음)
+  const d = FACE[sp], tmp = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster(), hj = new THREE.Vector3(...J.head), mat = new THREE.MeshBasicMaterial({ color: lin(FACE_INK) });
+  for (const s of [-1, 1]) for (const [dy, a] of [[.03, .22], [0, 0], [-.03, -.24]]) {
+    const y = d.yc + (-.25 + dy) * d.R, x0 = s * .55 * d.R; rc.set(new THREE.Vector3(x0, y, 2), new THREE.Vector3(0, 0, -1)); const hit = rc.intersectObject(tmp)[0]; if (!hit) continue;
+    const dir = new THREE.Vector3(s * Math.cos(a), Math.sin(a), -.12).normalize(), L = .095, p0 = hit.point.clone().add(new THREE.Vector3(0, 0, .004));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0038, L, 5), mat); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    m.position.copy(p0).addScaledVector(dir, L / 2).sub(hj); B.head.add(m); }
+}
+const FACE = {};
+function faceGeo(sp, g) {
+  if (FACE[sp]) return FACE[sp]; const d = DATA[sp], P = g.attributes.position, Nn = g.attributes.normal, ix = g.index.array, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  let y0 = 9, y1 = -9; for (let i = 0; i < d.l.length; i++) if (d.l[i] === 0 && Math.abs(P.getX(i)) < .08) { y0 = Math.min(y0, P.getY(i)); y1 = Math.max(y1, P.getY(i)); }
+  const yc = (y0 + y1) / 2, R = (y1 - y0) / 2, pos = [], uv = [], SI = [], SW = [], v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let k = 0; k < ix.length; k += 3) { const t = [ix[k], ix[k + 1], ix[k + 2]]; if (t.some(i => d.l[i] !== 0)) continue;
+    if ((Nn.getZ(t[0]) + Nn.getZ(t[1]) + Nn.getZ(t[2])) / 3 < .15) continue;   // 앞을 보는 면만
+    for (const i of t) { v.fromBufferAttribute(P, i); n.fromBufferAttribute(Nn, i); v.addScaledVector(n, .0025); pos.push(v.x, v.y, v.z);
+      uv.push(v.x / R * .5 + .5, (v.y - yc) / R * .5 + .5); SI.push(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)); SW.push(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)); } }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  fg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); fg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  return FACE[sp] = { yc, R, g: fg, m: new THREE.MeshBasicMaterial({ map: faceTex(sp), transparent: true, skinning: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) };
+}
 function makeChar(sp) {
   const root = new THREE.Group(), L = geos(sp); J = DATA[sp].J;
   const bones = BONES.map(([name, par]) => { const b = new THREE.Bone(); b.name = name; const p = J[name], q = par ? J[par] : [0, 0, 0]; b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); b.userData.rest = b.position.clone(); return b; });
@@ -112,7 +153,9 @@ function makeChar(sp) {
   const meshes = []; let body = null;
   for (const p of L) { const m = new THREE.SkinnedMesh(p.g, MATS.body), o = new THREE.SkinnedMesh(p.g, outMat), w = new THREE.SkinnedMesh(p.g, wireMat);
     o.renderOrder = 1; for (const x of [m, o, w]) { x.frustumCulled = false; x.bind(skel, new THREE.Matrix4()); root.add(x); } w.visible = WIRE; meshes.push(w); body = body || m; }
+  { const F = faceGeo(sp, L[0].g), fm = new THREE.SkinnedMesh(F.g, F.m); fm.frustumCulled = false; fm.renderOrder = 2; fm.bind(skel, new THREE.Matrix4()); root.add(fm); }   // 얼굴
   const B = Object.fromEntries(bones.map(b => [b.name, b]));
+  if (FACE_STYLE[sp].whisker) addWhiskers(sp, L[0].g, B);
   // 인라인: 발 메시 크기(쉬는 자세)를 재서 맞춤. 신발(발 뼈, 앞코가 튀어나오고 낮아짐) + 발목 커프(정강이 뼈) 두 조각이라 발목을 굽혀도 안 튀어나옴
   const dd = DATA[sp], box = (y0, y1) => { const b = { x0: 9, x1: -9, z0: 9, z1: -9, y1: 0 };
     for (let i = 0; i < dd.l.length; i++) { const x = Math.abs(dd.p[i * 3]), y = dd.p[i * 3 + 1], z = dd.p[i * 3 + 2]; if (dd.l[i] !== 4 || y < y0 || y > y1) continue;   // 양발 다 (좌우가 조금 다름)
