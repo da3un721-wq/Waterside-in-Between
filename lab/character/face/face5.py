@@ -6,9 +6,9 @@ from PIL import Image
 P=json.load(open('face/proj.json')); D=json.load(open('lab/rig.json')); K=4; N=1024
 SC={'dog':.719/.758}
 EYE_SCALE={'dog':1.1}   # 눈 크기
-BROW_IN={'human':.008}   # 눈썹 간격 좁히기 (한쪽당)
+BROW_IN={'human':.013}   # 눈썹 간격 좁히기 (한쪽당)
 BROWS={'human':(272,218)}   # 드로잉에서 가까운 쪽 눈썹 위치
-EYE_IN={'human':.013,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
+EYE_IN={'human':.018,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
 DY={'cat':.025}                       # 이목구비 아래로
 EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
 out={}
@@ -52,10 +52,13 @@ for n,F in P.items():
         Pp=np.stack([xs,ys],1).astype(float); Pp-=Pp.mean(0); ev=np.linalg.eigvalsh(np.cov(Pp.T)+1e-6*np.eye(2))
         if n=='cat' and abs(ox-(xl+xr)/2)>25 and np.sqrt(ev[1]/ev[0])>4 and len(xs)>20*K: wh[i]=True
     cm=cen[lab]; em=eye[li]&~cm; wm=wh[li]&~cm; bm=brow[li]&~cm; C=A*cm[...,None]; Ey=A*em[...,None]; Wh=A*wm[...,None]; Br=A*bm[...,None]; O=A*(~(cm|em|wm|bm))[...,None]
+    bl=(O[...,0]-O[...,2])>.25; O[bl,0],O[bl,1],O[bl,2]=1,219/255,219/255   # 볼터치 색 #ffdbdb
     # 앞쪽 반(x>0)의 표면점을 양쪽에 씀
     Xa=np.abs(Xg); ia=np.clip(((Xa-x0)/S*N).astype(int),0,N-1); Za=Z[np.arange(N)[:,None],ia]
     side=sample(O,Xa,Yg,Za,hit&(Za>-9))
     # 눈: 가운데 쪽으로 EYE_IN 만큼 (모델 단위) 옮김
+    # 볼터치 색 (사용자 지정 #ffdbdb). 코·입 층(사람 분홍 코)은 그대로
+    bl=(side[...,0]-side[...,2])>.25; side[bl,0],side[bl,1],side[bl,2]=1.,219/255,219/255
     h=N//2
     def inward(L,d):   # 좌우 반쪽을 가운데 쪽으로 d(모델 단위)만큼
         p=int(round(d/S*N)); L[:,h:]=np.roll(L[:,h:],-p,axis=1); L[:,:h]=np.roll(L[:,:h],p,axis=1); return L
