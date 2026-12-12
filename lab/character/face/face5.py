@@ -8,7 +8,8 @@ PINK=(245/255,173/255,151/255)   # #f5ad97 (피치)
 SHIFT_X={'human':.0095}   # 얼굴 앞면 가운데가 x=+.0095라서 이목구비 전체를 그만큼 오른쪽(+x)으로
 SC={'dog':.719/.758}
 EYE_SCALE={'dog':1.1}   # 눈 크기
-BROW_IN={'human':.013}   # 눈썹 간격 좁히기 (한쪽당)
+BROW_IN={'human':.013}
+BROW_DY={'human':.008}   # 눈썹 아래로 (모델 단위)   # 눈썹 간격 좁히기 (한쪽당)
 BROWS={'human':(272,218)}   # 드로잉에서 가까운 쪽 눈썹 위치
 EYE_IN={'human':.018,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
 DY={'cat':.025,'human':.012}                       # 이목구비 아래로
@@ -74,6 +75,8 @@ for n,F in P.items():
         return R
     sideE=inward(grow(sample(Ey,Xa,Yg,Za,hit&(Za>-9)),EYE_SCALE.get(n,1)),EYE_IN.get(n,0))
     sideB=inward(sample(Br,Xa,Yg,Za,hit&(Za>-9)),BROW_IN.get(n,0))
+    bd=int(round(BROW_DY.get(n,0)/S*N))
+    if bd: sideB=np.roll(sideB,bd,axis=0); sideB[:bd]=0   # 눈썹을 아래로 (눈과의 위아래 간격 줄이기)
     for L_ in (sideB,sideE): side=L_+side*(1-L_[...,3:])
     # 수염(고양이): 그리지 않고 선분으로 뽑아서 입체로 만듦 (오른쪽 반만, 왼쪽은 거울)
     whis=[]

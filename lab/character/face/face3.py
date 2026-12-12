@@ -7,6 +7,7 @@ src=Image.open('/tmp/claude-0/-home-user/436eb419-155b-523c-8178-7cedd5cbc722/im
 E={'human':dict(cx=256,cy=228.5,a=96,b=102.5),'cat':dict(cx=669,cy=251,a=101,b=92),'dog':dict(cx=1080,cy=245,a=100,b=97)}
 EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
 # 3D 두개골 타원체 (모델에서 잼)
+# 주의: 강아지 e3 는 doghead.py 가 고양이 머리 기준으로 proj.json 에 덮어씀 → face3 다시 돌리면 doghead.py 도 다시 돌릴 것
 E3={'human':dict(cy=1.044,ry=.256,cz=.061,rz=.255,rx=.255),'cat':dict(cy=1.005,ry=.214,cz=.049,rz=.248,rx=.245),'dog':dict(cy=1.039,ry=.261,cz=.065,rz=.266,rx=.266)}
 K=4; out={}
 for n,e in E.items():

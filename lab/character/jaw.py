@@ -1,6 +1,6 @@
 # 턱 경사 줄이기 (사람·강아지): 얼굴 아래쪽(턱) 점을 앞으로 채워서 아래로 꺾인 면을 덜 기울게. 옆·뒤통수는 그대로
 import numpy as np
-JAW={'human':dict(K=.55,ycut=.88,ych=.775,D=.065,cz=.061,rz=.255),'dog':dict(smooth=12,ycut=.89,ych=.775,D=.07,cz=.065,rz=.266)}
+JAW={'human':dict(K=.55,ycut=.88,ych=.775,D=.065,cz=.061,rz=.255)}   # 강아지는 머리를 고양이 머리로 바꿔서 제외 (doghead.py)
 K_=.8   # 앞면까지 얼마나 채울지
 o=np.load('/tmp/claude-0/s/656511767775/scratchpad/rig2_tmp_catears.npy',allow_pickle=True).item()
 ss=lambda e0,e1,x: (lambda t: t*t*(3-2*t))(np.clip((x-e0)/(e1-e0),0,1))
@@ -23,4 +23,4 @@ for n,p in JAW.items():
                 L=np.array([Q[list(nb[i])].mean(0)-Q[i] for i in idx]); Q[idx]+=lam*sw_[idx,None]*L
     print(n,'moved',(w>.01).sum(),'max',w.max().round(2))
     v['Q']=Q; o[n]=v
-np.save('/tmp/claude-0/s/656511767775/scratchpad/rig2_tmp.npy',o,allow_pickle=True)
+np.save('/tmp/claude-0/s/656511767775/scratchpad/rig2_tmp_jaw.npy',o,allow_pickle=True)
