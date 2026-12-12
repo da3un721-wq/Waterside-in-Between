@@ -1,4 +1,6 @@
 import numpy as np,json
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 o=np.load('/tmp/claude-0/s/656511767775/scratchpad/rig2_tmp.npy',allow_pickle=True).item()
 BONES=['hips','spine','chest','neck','head','armL','foreL','handL','legL','shinL','footL','armR','foreR','handR','legR','shinR','footR','tail1','tail2','tail3']
 BI={b:i for i,b in enumerate(BONES)}
@@ -44,7 +46,14 @@ for name,v in o.items():
             elif k<len(bones)-1 and L-along<w: f=ss(-w,w,-(L-along)); wb={bones[k]:1-f*0+0, }; f2=ss(-w,w,along-L); wb={bones[k]:1-f2, bones[k+1]:f2}
             elif k==0 and parent and along<w: f=ss(-w,w,along); wb={bones[0]:f, parent:1-f}
             for bb,ww in wb.items(): W[i,BI[bb]]+=ww
-    head=(Q[:,1]>chin-.005)&~tail; arm=(np.abs(Q[:,0])>.125)&band&~tail&~head; leg=(Q[:,1]<cro+.02)&~tail&~arm; torso=~(head|arm|leg|tail)
+    # 머리 = 원본에서 따로 떨어진 머리·귀 덩어리 전체 (높이로 자르면 머리 덩어리 일부가 목에 묶여서 고개를 들 때 턱이 늘어남)
+    key={}; rep=np.array([key.setdefault(tuple(np.round(q,5)),i) for i,q in enumerate(Q)]); T3=T.reshape(-1,3)
+    ed=rep[np.concatenate([T3[:,[0,1]],T3[:,[1,2]],T3[:,[2,0]]])]; cl=connected_components(coo_matrix((np.ones(len(ed)),(ed[:,0],ed[:,1])),shape=(n,n)),directed=False)[1][rep]
+    head=np.zeros(n,bool)
+    for c in np.unique(cl):
+        m=cl==c
+        if Q[m,1].min()>.65 and not tail[m].any(): head|=m
+    arm=(np.abs(Q[:,0])>.125)&band&~tail&~head; leg=(Q[:,1]<cro+.02)&~tail&~arm; torso=~(head|arm|leg|tail)
     W[head,BI['head']]=1
     chain(torso,['hips','spine','chest','neck','head'],['hips','spine','chest','neck'],w=.05)
     for s,L in [(-1,'L'),(1,'R')]:
