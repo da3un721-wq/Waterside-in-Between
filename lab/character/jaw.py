@@ -1,6 +1,6 @@
 # 턱 경사 줄이기 (사람·강아지): 얼굴 아래쪽(턱) 점을 앞으로 채워서 아래로 꺾인 면을 덜 기울게. 옆·뒤통수는 그대로
 import numpy as np
-JAW={'human':dict(ycut=.88,ych=.775,D=.065,cz=.061,rz=.255),'dog':dict(ycut=.89,ych=.775,D=.07,cz=.065,rz=.266)}
+JAW={'human':dict(K=.55,ycut=.88,ych=.775,D=.065,cz=.061,rz=.255),'dog':dict(smooth=12,ycut=.89,ych=.775,D=.07,cz=.065,rz=.266)}
 K_=.8   # 앞면까지 얼마나 채울지
 o=np.load('/tmp/claude-0/s/656511767775/scratchpad/rig2_tmp_catears.npy',allow_pickle=True).item()
 ss=lambda e0,e1,x: (lambda t: t*t*(3-2*t))(np.clip((x-e0)/(e1-e0),0,1))
@@ -12,6 +12,15 @@ for n,p in JAW.items():
     # 같은 가로 위치(x)의 얼굴 앞면 z 까지만 채움 (넘어가서 뾰족해지지 않게)
     ref=(~t)&(Q[:,1]>p['ycut']-.04)&(Q[:,1]<p['ycut']+.06)
     zf=np.array([Q[ref&(np.abs(Q[:,0]-Q[i,0])<.035),2].max() if (ref&(np.abs(Q[:,0]-Q[i,0])<.035)).any() else Q[i,2] for i in range(len(Q))])
-    Q[:,2]+=np.maximum(zf-Q[:,2],0)*w*K_; print(n,'moved',(w>.01).sum(),'max',w.max().round(2))
+    Q[:,2]+=np.maximum(zf-Q[:,2],0)*w*p.get('K',K_);
+    if p.get('smooth'):   # 하관 다듬기: 턱 부분만 이웃 점 평균으로 매끄럽게 (Taubin: 줄어들지 않게 +/− 번갈아)
+        T=v['T'].reshape(-1,3); nb=[set() for _ in range(len(Q))]
+        for a_,b_,c_ in T: nb[a_]|={b_,c_}; nb[b_]|={a_,c_}; nb[c_]|={a_,b_}
+        rg=(~t)&(Q[:,1]>p['ych']-.005)&(Q[:,1]<.94)&(Q[:,2]>p['cz']); sw_=np.clip((Q[:,2]-p['cz'])/(p['rz']*.5),0,1)*rg
+        idx=np.where(rg)[0]
+        for it in range(p['smooth']):
+            for lam in (.5,-.53):
+                L=np.array([Q[list(nb[i])].mean(0)-Q[i] for i in idx]); Q[idx]+=lam*sw_[idx,None]*L
+    print(n,'moved',(w>.01).sum(),'max',w.max().round(2))
     v['Q']=Q; o[n]=v
 np.save('/tmp/claude-0/s/656511767775/scratchpad/rig2_tmp.npy',o,allow_pickle=True)
