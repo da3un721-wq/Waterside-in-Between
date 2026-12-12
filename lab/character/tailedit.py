@@ -56,8 +56,9 @@ for k in range(nb):
     m=(dist>=edges[k])&(dist<=edges[k+1]); cen.append(P[vs][m].mean(0) if m.any() else cen[-1])
 cen=np.array(cen); mids=(edges[:-1]+edges[1:])/2
 C=lambda t: np.array([np.interp(t,mids,cen[:,k]) for k in range(3)]).T
-pc=P[vs]; newP[vs]=C(dist/2)+(pc-C(dist))
-print('cat tail length %.3f -> %.3f'%(Lmax,Lmax/2))
+TARGET=0.10   # 고양이 꼬리 길이 (뿌리~끝, 메시를 따라 잰 길이)
+pc=P[vs]; f=TARGET/Lmax; newP[vs]=C(dist*f)+(pc-C(dist))
+print('cat tail length %.3f -> %.3f'%(Lmax,TARGET))
 # 노멀 다시 계산
 fn=np.cross(newP[T2[:,1]]-newP[T2[:,0]],newP[T2[:,2]]-newP[T2[:,0]]); N=np.zeros_like(newP)
 for k in range(3): np.add.at(N,T2[:,k],fn)
