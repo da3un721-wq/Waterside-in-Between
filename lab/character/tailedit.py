@@ -73,7 +73,12 @@ def cpt(t):
 Q0=cpt(0.); Q2=cpt(tc); Qm=2*cpt(tc/2)-(Q0+Q2)/2        # 원래 꼬리 흐름을 따르는 부드러운 곡선 하나 (꺾임 없이)
 bez=lambda u: (1-u)**2*Q0+2*(1-u)*u*Qm+u**2*Q2
 d0=Q0-bez(.05); d0/=np.linalg.norm(d0)
-pts=np.array([bez(t/tc) if t>=0 else Q0+d0*(-t) for t in ts])
+WAVE=.013   # 물결 크기 (꼬리 굵기쯤)
+dirT=Q2-Q0; dirT/=np.linalg.norm(dirT); lat=np.cross(dirT,np.array([0,0,1.])); lat=lat/np.linalg.norm(lat) if np.linalg.norm(lat)>1e-6 else np.array([1.,0,0])
+wav=lambda u: WAVE*np.sin(2*np.pi*u)*min(1,u/.18)*(1-.3*u)      # S자 물결 한 번 (뿌리 쪽은 0에서 시작)
+ts=np.linspace(-.008,tc,14)                                     # 고리를 늘려 곡선을 매끈하게
+RINGS=len(ts)
+pts=np.array([bez(t/tc)+lat*wav(t/tc) if t>=0 else Q0+d0*(-t) for t in ts])
 tan=np.gradient(pts,axis=0); tan/=np.linalg.norm(tan,axis=1,keepdims=True)
 ref=np.array([1.,0,0]); u=np.cross(tan[0],ref); u/=np.linalg.norm(u); frames=[]
 for k in range(RINGS):                           # 평행 이동 프레임 (꼬리가 비틀리지 않게)
