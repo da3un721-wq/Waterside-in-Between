@@ -12,7 +12,8 @@ BROW_IN={'human':.013}
 BROW_DY={'human':.008}   # 눈썹 아래로 (모델 단위)   # 눈썹 간격 좁히기 (한쪽당)
 BROWS={'human':(272,218)}   # 드로잉에서 가까운 쪽 눈썹 위치
 EYE_IN={'human':.018,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
-DY={'cat':.025,'human':.012,'dog':.012}                       # 이목구비 아래로
+DY={'cat':.025,'human':.012,'dog':.012}
+MID_DY={'dog':.01}   # 코·입만 따로 아래로                       # 이목구비 아래로
 EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
 out={}
 def zbuf(Q,T,x0,y0,S):
@@ -92,6 +93,8 @@ for n,F in P.items():
     mid0=sample(C,Xg,Yg,Z,hit)
     w=mid0[...,3]; xc=(w*Xg).sum()/max(w.sum(),1e-6)   # 코·입이 실제로 놓인 x → 0으로 옮김
     sh=int(round(xc/S*N)); mid=np.roll(mid0,-sh,axis=1)
+    md=int(round(MID_DY.get(n,0)/S*N))
+    if md: mid=np.roll(mid,md,axis=0); mid[:md]=0   # 코·입만 아래로
     a=mid[...,3]+side[...,3]*(1-mid[...,3])
     rgb=(mid[...,:3]*mid[...,3:]+side[...,:3]*side[...,3:]*(1-mid[...,3:]))/np.maximum(a,1e-4)[...,None]
     img=np.dstack([rgb*255,a*255]); dyp=int(round(DY.get(n,0)/S*N))
