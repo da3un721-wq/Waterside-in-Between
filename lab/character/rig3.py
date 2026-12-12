@@ -7,11 +7,6 @@ out={}
 for name,v in o.items():
     Q,T,tail=v['Q'],v['T'],v['tail']; n=len(Q)
     Q0=Q
-    if name=='dog':   # 강아지 모델이 좌우로 살짝 비대칭이라 어깨 리깅이 한쪽만 각짐 → 어깨 부근(y .5~.8)만 거울 짝과 평균낸 위치로 리깅
-        Q=Q.copy(); M=Q0*[-1,1,1]
-        for i in np.where((~tail)&(Q0[:,1]>.5)&(Q0[:,1]<.8))[0]:
-            dd=np.linalg.norm(M-Q0[i],axis=1); dd[tail]=9; j=int(np.argmin(dd))
-            if dd[j]<.03: Q[i]=(Q0[i]+M[j])/2
     chin=.78; cro=.32; band=(Q[:,1]>.5)&(Q[:,1]<.74)
     armM=(np.abs(Q[:,0])>.125)&band&~tail
     armY=float(np.median(Q[armM&(np.abs(Q[:,0])>.2)][:,1])); armZ=float(np.median(Q[armM&(np.abs(Q[:,0])>.2)][:,2]))
