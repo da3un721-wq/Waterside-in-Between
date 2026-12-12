@@ -4,6 +4,7 @@ BONES=['hips','spine','chest','neck','head','armL','foreL','handL','legL','shinL
 BI={b:i for i,b in enumerate(BONES)}
 ss=lambda a,b,x: np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
 out={}
+SC={'dog':.719/.758}   # 강아지를 고양이 어깨선(팔 뿌리 위 높이)에 맞춤
 for name,v in o.items():
     Q,T,tail=v['Q'],v['T'],v['tail']; n=len(Q)
     Q0=Q
@@ -58,6 +59,7 @@ for name,v in o.items():
     W/=W.sum(1,keepdims=True)
     order=np.argsort(-W,1)[:,:4]; SI=order; SW=np.take_along_axis(W,order,1); SW/=SW.sum(1,keepdims=True)
     lab=np.select([head,arm,leg,tail],[0,2,4,6],1)
-    out[name]={'p':Q0.round(5).ravel().tolist(),'i':T.ravel().tolist(),'si':SI.ravel().tolist(),'sw':SW.round(4).ravel().tolist(),'l':lab.tolist(),'J':{k:[round(x,4) for x in vv] for k,vv in J.items()}}
+    sc=SC.get(name,1.)   # 종 사이 크기 맞춤 (리깅은 정규화 크기에서 계산한 뒤 통째로 축소)
+    out[name]={'p':(Q0*sc).round(5).ravel().tolist(),'i':T.ravel().tolist(),'si':SI.ravel().tolist(),'sw':SW.round(4).ravel().tolist(),'l':lab.tolist(),'J':{k:[round(x*sc,4) for x in vv] for k,vv in J.items()}}
     print(name,'armY %.3f lx %.3f'%(armY,lx),'counts head %d arm %d leg %d torso %d tail %d'%(head.sum(),arm.sum(),leg.sum(),torso.sum(),tail.sum()),'tail1',out[name]['J']['tail1'])
 json.dump(out,open('/tmp/claude-0/s/656511767775/scratchpad/lab/rig.json','w'),separators=(',',':'))

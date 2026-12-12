@@ -4,7 +4,11 @@ import numpy as np, json
 from scipy import ndimage as nd
 from PIL import Image
 P=json.load(open('face/proj.json')); D=json.load(open('lab/rig.json')); K=4; N=1024
-EYE_IN={'human':.008,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
+SC={'dog':.719/.758}
+EYE_SCALE={'dog':1.1}   # 눈 크기
+BROW_IN={'human':.008}   # 눈썹 간격 좁히기 (한쪽당)
+BROWS={'human':(272,218)}   # 드로잉에서 가까운 쪽 눈썹 위치
+EYE_IN={'human':.013,'dog':.008}   # 눈 간격 좁히기 (한쪽당, 모델 단위)
 DY={'cat':.025}                       # 이목구비 아래로
 EYES={'human':(178,272,259),'cat':(589,690,265),'dog':(1000,1090,267)}
 out={}
@@ -22,7 +26,7 @@ def zbuf(Q,T,x0,y0,S):
         sub=Z[j0:j1+1,i0:i1+1]; sub[m]=np.maximum(sub[m],z[m])
     return Z
 for n,F in P.items():
-    E3=F['e3']; th=np.radians(F['th']); Q=np.array(D[n]['p']).reshape(-1,3); l=np.array(D[n]['l']); T=np.array(D[n]['i']).reshape(-1,3)
+    E3=dict(F['e3']); sc=SC.get(n,1.); E3={k:v*sc for k,v in E3.items()}; th=np.radians(F['th']); Q=np.array(D[n]['p']).reshape(-1,3); l=np.array(D[n]['l']); T=np.array(D[n]['i']).reshape(-1,3)
     T=T[(l[T]==0).all(1)]
     S=2.7*max(E3['rx'],E3['ry']); x0=-S/2; y0=E3['cy']+S/2   # 텍스처 범위 (모델 단위)
     Z=zbuf(Q,T,x0,y0,S); hit=Z>-9
@@ -40,20 +44,32 @@ for n,F in P.items():
         if xl+8<ox<xr-8 and oy>ye+4: cen[i]=True
     # 가까운 쪽 눈 덩어리, 수염(가로로 긴 잉크) 덩어리 따로
     ink=(A[...,3]>.15)&(A[...,:3].sum(-1)<.9); li,ni=nd.label(ink)   # 검정 잉크만 (볼터치와 붙어 있어도 분리)
-    eye=np.zeros(ni+1,bool); wh=np.zeros(ni+1,bool)
+    eye=np.zeros(ni+1,bool); wh=np.zeros(ni+1,bool); brow=np.zeros(ni+1,bool)
     for i,sl in enumerate(nd.find_objects(li),1):
         ys,xs=np.where(li[sl]==i); ox=F['x0']+(xs+sl[1].start).mean()/K; oy=F['y0']+(ys+sl[0].start).mean()/K
         if abs(ox-xr)<12 and abs(oy-ye)<10: eye[i]=True
+        if n in BROWS and abs(ox-BROWS[n][0])<12 and abs(oy-BROWS[n][1])<10: brow[i]=True
         Pp=np.stack([xs,ys],1).astype(float); Pp-=Pp.mean(0); ev=np.linalg.eigvalsh(np.cov(Pp.T)+1e-6*np.eye(2))
         if n=='cat' and abs(ox-(xl+xr)/2)>25 and np.sqrt(ev[1]/ev[0])>4 and len(xs)>20*K: wh[i]=True
-    cm=cen[lab]; em=eye[li]&~cm; wm=wh[li]&~cm; C=A*cm[...,None]; Ey=A*em[...,None]; Wh=A*wm[...,None]; O=A*(~(cm|em|wm))[...,None]
+    cm=cen[lab]; em=eye[li]&~cm; wm=wh[li]&~cm; bm=brow[li]&~cm; C=A*cm[...,None]; Ey=A*em[...,None]; Wh=A*wm[...,None]; Br=A*bm[...,None]; O=A*(~(cm|em|wm|bm))[...,None]
     # 앞쪽 반(x>0)의 표면점을 양쪽에 씀
     Xa=np.abs(Xg); ia=np.clip(((Xa-x0)/S*N).astype(int),0,N-1); Za=Z[np.arange(N)[:,None],ia]
     side=sample(O,Xa,Yg,Za,hit&(Za>-9))
     # 눈: 가운데 쪽으로 EYE_IN 만큼 (모델 단위) 옮김
-    dxp=int(round(EYE_IN.get(n,0)/S*N)); sideE=sample(Ey,Xa,Yg,Za,hit&(Za>-9)); h=N//2
-    sideE[:,h:]=np.roll(sideE[:,h:],-dxp,axis=1); sideE[:,:h]=np.roll(sideE[:,:h],dxp,axis=1)
-    side=sideE+side*(1-sideE[...,3:])
+    h=N//2
+    def inward(L,d):   # 좌우 반쪽을 가운데 쪽으로 d(모델 단위)만큼
+        p=int(round(d/S*N)); L[:,h:]=np.roll(L[:,h:],-p,axis=1); L[:,:h]=np.roll(L[:,:h],p,axis=1); return L
+    def grow(L,k):     # 덩어리마다 자기 중심 기준으로 k배
+        if k==1: return L
+        lb,nb=nd.label(L[...,3]>.02); R=np.zeros_like(L)
+        for sl in nd.find_objects(lb):
+            y0_,y1_,x0_,x1_=sl[0].start-6,sl[0].stop+6,sl[1].start-6,sl[1].stop+6; patch=L[y0_:y1_,x0_:x1_]
+            z=nd.zoom(patch,(k,k,1),order=1); cy_,cx_=(y0_+y1_)/2,(x0_+x1_)/2; Y0=int(round(cy_-z.shape[0]/2)); X0=int(round(cx_-z.shape[1]/2))
+            R[Y0:Y0+z.shape[0],X0:X0+z.shape[1]]=np.maximum(R[Y0:Y0+z.shape[0],X0:X0+z.shape[1]],z)
+        return R
+    sideE=inward(grow(sample(Ey,Xa,Yg,Za,hit&(Za>-9)),EYE_SCALE.get(n,1)),EYE_IN.get(n,0))
+    sideB=inward(sample(Br,Xa,Yg,Za,hit&(Za>-9)),BROW_IN.get(n,0))
+    for L_ in (sideB,sideE): side=L_+side*(1-L_[...,3:])
     # 수염(고양이): 그리지 않고 선분으로 뽑아서 입체로 만듦 (오른쪽 반만, 왼쪽은 거울)
     whis=[]
     if n=='cat':
